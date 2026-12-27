@@ -1,0 +1,136 @@
+import { AppState, ChoreItem, GigCategoryDef, GigItem, PapaLesson, PapaStay } from '../types';
+
+export const DEFAULT_CHORES: ChoreItem[] = [
+  {
+    id: 'bed',
+    title: 'Make your bed',
+    icon: '🛏️',
+    scheduleRule: 'skip_arrival_afternoon',
+    active: true,
+    sortOrder: 1,
+  },
+  {
+    id: 'clothes',
+    title: 'Put your clothes nicely into the drawers or laundry',
+    highlightWord: 'nicely',
+    icon: '👕',
+    scheduleRule: 'every_day',
+    active: true,
+    sortOrder: 2,
+  },
+  {
+    id: 'homework',
+    title: "Do your homework carefully, do your best, and don't complain",
+    icon: '📚',
+    scheduleRule: 'last_full_day',
+    active: true,
+    sortOrder: 3,
+  },
+  {
+    id: 'moustachio',
+    title: 'Feed Moustachio',
+    icon: '🐱',
+    scheduleRule: 'every_day',
+    active: true,
+    sortOrder: 4,
+  },
+  {
+    id: 'dishes',
+    title: 'Bring your dishes to the kitchen after every meal',
+    icon: '🍽️',
+    scheduleRule: 'every_day',
+    active: true,
+    sortOrder: 5,
+  },
+  {
+    id: 'toys',
+    title: 'Help put away all toys',
+    icon: '🧸',
+    scheduleRule: 'last_full_day',
+    active: true,
+    sortOrder: 6,
+  },
+];
+
+export const DEFAULT_GIG_CATEGORIES: GigCategoryDef[] = [
+  { id: 'cat_chore', name: 'Chore Gigs', icon: '🧹', color: 'emerald', sortOrder: 1 },
+  { id: 'cat_brain', name: 'Brain Gigs', icon: '🧠', color: 'indigo', sortOrder: 2 },
+  { id: 'cat_creative', name: 'Creative Gigs', icon: '🎨', color: 'amber', sortOrder: 3 },
+];
+
+export const DEFAULT_GIGS: GigItem[] = [
+  { id: 'cleanup_activity', title: 'Clean up after activity', category: 'Chore Gigs', icon: '🧹', value: 1, active: true, sortOrder: 1 },
+  { id: 'cook_meals', title: 'Help make meals and desserts', category: 'Chore Gigs', icon: '👨‍🍳', value: 1, active: true, sortOrder: 2 },
+  { id: 'plants', title: 'Planting plants', category: 'Chore Gigs', icon: '🌱', value: 1, active: true, sortOrder: 3 },
+  { id: 'play_alone', title: "Play alone when papa's busy", category: 'Chore Gigs', icon: '🏀', value: 1, active: true, sortOrder: 4 },
+  { id: 'read_book', title: 'Read a book', category: 'Brain Gigs', icon: '📖', value: 1, active: true, sortOrder: 5 },
+  { id: 'chess_smart', title: 'Play chess or "smart" game', category: 'Brain Gigs', icon: '♟️', value: 1, active: true, sortOrder: 6 },
+  { id: 'learn_new', title: 'Learn something new!', category: 'Brain Gigs', icon: '💡', value: 1, active: true, sortOrder: 7 },
+  { id: 'drawings', title: 'Nice drawings and colouring', category: 'Creative Gigs', icon: '🎨', value: 1, active: true, sortOrder: 8 },
+  { id: 'lego', title: 'Make an awesome Lego creation', category: 'Creative Gigs', icon: '🧱', value: 1, active: true, sortOrder: 9 },
+];
+
+export const DEFAULT_LESSONS: PapaLesson[] = [
+  { id: 'get_it_done', category: 'Success', title: 'Get it done', icon: '🏁', description: 'Finish what you start with focus!', active: true, sortOrder: 1 },
+  { id: 'do_your_best', category: 'Success', title: 'Do your best', icon: '⭐', description: 'Put real effort and pride into what you do!', active: true, sortOrder: 2 },
+  { id: 'aim_higher', category: 'Success', title: 'Aim higher', icon: '🚀', description: 'Challenge yourself to go higher!', active: true, sortOrder: 3 },
+  { id: 'have_goals', category: 'Success', title: 'Have goals', icon: '🚩', description: 'Pick something awesome to work toward!', active: true, sortOrder: 4 },
+  { id: 'mistakes_teach', category: 'Smart', title: 'Mistakes teach', icon: '✏️', description: 'Every mistake helps your brain grow!', active: true, sortOrder: 5 },
+  { id: 'ask_questions', category: 'Smart', title: 'Ask questions', icon: '❓', description: 'Curious minds ask WHY?', active: true, sortOrder: 6 },
+  { id: 'love_learning', category: 'Smart', title: 'Love learning', icon: '💡', description: 'Have fun discovering how things work!', active: true, sortOrder: 7 },
+  { id: 'loving_kindness', category: 'Happy', title: 'Loving kindness', icon: '💗', description: 'Be gentle, caring, and kind to others!', active: true, sortOrder: 8 },
+  { id: 'be_mindful', category: 'Happy', title: 'Be mindful', icon: '🧠', description: 'Take a calm breath and enjoy the moment!', active: true, sortOrder: 9 },
+];
+
+export const INITIAL_PAPA_STAYS: PapaStay[] = [
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20261211T203000Z', startDate: '2026-12-10', endDate: '2026-12-14', startIso: '2026-12-10T20:30:00Z', endIso: '2026-12-14T13:30:00Z', label: 'Thu, Dec 10 – Mon, Dec 14', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '3eqa07mje40gc0jtjh1iopklcj', startDate: '2026-12-28', endDate: '2027-01-04', startIso: '2026-12-28T09:00:00', endIso: '2027-01-04T18:00:00', label: 'Mon, Dec 28 – Mon, Jan 4', arrivalAfternoon: false, morningDeparture: false },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270108T203000Z', startDate: '2027-01-08', endDate: '2027-01-11', startIso: '2027-01-08T20:30:00Z', endIso: '2027-01-11T13:30:00Z', label: 'Fri, Jan 8 – Mon, Jan 11', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270122T203000Z', startDate: '2027-01-21', endDate: '2027-01-24', startIso: '2027-01-21T20:30:00Z', endIso: '2027-01-24T13:30:00Z', label: 'Thu, Jan 21 – Sun, Jan 24', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270205T203000Z', startDate: '2027-02-04', endDate: '2027-02-07', startIso: '2027-02-04T20:30:00Z', endIso: '2027-02-07T13:30:00Z', label: 'Thu, Feb 4 – Sun, Feb 7', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270219T203000Z', startDate: '2027-02-19', endDate: '2027-02-22', startIso: '2027-02-19T20:30:00Z', endIso: '2027-02-22T13:30:00Z', label: 'Fri, Feb 19 – Mon, Feb 22', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '6fv78ocmjqp00i27dikrrdhc2i', startDate: '2027-03-12', endDate: '2027-03-15', startIso: '2027-03-12T20:30:00Z', endIso: '2027-03-15T12:30:00Z', label: 'Fri, Mar 12 – Mon, Mar 15', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '46djfiqmrs8rkqnv0mfen5uu5u', startDate: '2027-03-25', endDate: '2027-03-30', startIso: '2027-03-25T19:30:00Z', endIso: '2027-03-30T12:30:00Z', label: 'Thu, Mar 25 – Tue, Mar 30', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270402T193000Z', startDate: '2027-04-02', endDate: '2027-04-05', startIso: '2027-04-02T19:30:00Z', endIso: '2027-04-05T12:30:00Z', label: 'Fri, Apr 2 – Mon, Apr 5', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270416T193000Z', startDate: '2027-04-15', endDate: '2027-04-18', startIso: '2027-04-15T19:30:00Z', endIso: '2027-04-18T12:30:00Z', label: 'Thu, Apr 15 – Sun, Apr 18', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270430T193000Z', startDate: '2027-04-30', endDate: '2027-05-03', startIso: '2027-04-30T19:30:00Z', endIso: '2027-05-03T12:30:00Z', label: 'Fri, Apr 30 – Mon, May 3', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270514T193000Z', startDate: '2027-05-14', endDate: '2027-05-17', startIso: '2027-05-14T19:30:00Z', endIso: '2027-05-17T12:30:00Z', label: 'Fri, May 14 – Mon, May 17', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270528T193000Z', startDate: '2027-05-28', endDate: '2027-05-31', startIso: '2027-05-28T19:30:00Z', endIso: '2027-05-31T12:30:00Z', label: 'Fri, May 28 – Mon, May 31', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270611T193000Z', startDate: '2027-06-10', endDate: '2027-06-13', startIso: '2027-06-10T19:30:00Z', endIso: '2027-06-13T12:30:00Z', label: 'Thu, Jun 10 – Sun, Jun 13', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270625T193000Z', startDate: '2027-06-25', endDate: '2027-06-28', startIso: '2027-06-25T19:30:00Z', endIso: '2027-06-28T12:30:00Z', label: 'Fri, Jun 25 – Mon, Jun 28', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270709T193000Z', startDate: '2027-07-09', endDate: '2027-07-12', startIso: '2027-07-09T19:30:00Z', endIso: '2027-07-12T12:30:00Z', label: 'Fri, Jul 9 – Mon, Jul 12', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270723T193000Z', startDate: '2027-07-23', endDate: '2027-07-26', startIso: '2027-07-23T19:30:00Z', endIso: '2027-07-26T12:30:00Z', label: 'Fri, Jul 23 – Mon, Jul 26', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270806T193000Z', startDate: '2027-08-06', endDate: '2027-08-09', startIso: '2027-08-06T19:30:00Z', endIso: '2027-08-09T12:30:00Z', label: 'Fri, Aug 6 – Mon, Aug 9', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270820T193000Z', startDate: '2027-08-20', endDate: '2027-08-23', startIso: '2027-08-20T19:30:00Z', endIso: '2027-08-23T12:30:00Z', label: 'Fri, Aug 20 – Mon, Aug 23', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270903T193000Z', startDate: '2027-09-03', endDate: '2027-09-06', startIso: '2027-09-03T19:30:00Z', endIso: '2027-09-06T12:30:00Z', label: 'Fri, Sep 3 – Mon, Sep 6', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20270917T193000Z', startDate: '2027-09-17', endDate: '2027-09-20', startIso: '2027-09-17T19:30:00Z', endIso: '2027-09-20T12:30:00Z', label: 'Fri, Sep 17 – Mon, Sep 20', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20271001T193000Z', startDate: '2027-10-01', endDate: '2027-10-04', startIso: '2027-10-01T19:30:00Z', endIso: '2027-10-04T12:30:00Z', label: 'Fri, Oct 1 – Mon, Oct 4', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20271015T193000Z', startDate: '2027-10-15', endDate: '2027-10-18', startIso: '2027-10-15T19:30:00Z', endIso: '2027-10-18T12:30:00Z', label: 'Fri, Oct 15 – Mon, Oct 18', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20271029T193000Z', startDate: '2027-10-29', endDate: '2027-11-01', startIso: '2027-10-29T19:30:00Z', endIso: '2027-11-01T12:30:00Z', label: 'Fri, Oct 29 – Mon, Nov 1', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20271112T203000Z', startDate: '2027-11-12', endDate: '2027-11-15', startIso: '2027-11-12T20:30:00Z', endIso: '2027-11-15T13:30:00Z', label: 'Fri, Nov 12 – Mon, Nov 15', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20271126T203000Z', startDate: '2027-11-26', endDate: '2027-11-29', startIso: '2027-11-26T20:30:00Z', endIso: '2027-11-29T13:30:00Z', label: 'Fri, Nov 26 – Mon, Nov 29', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20271210T203000Z', startDate: '2027-12-10', endDate: '2027-12-13', startIso: '2027-12-10T20:30:00Z', endIso: '2027-12-13T13:30:00Z', label: 'Fri, Dec 10 – Mon, Dec 13', arrivalAfternoon: true, morningDeparture: true },
+  { stayId: '0htmj047rsdtf1t255lc716q9i_20271224T203000Z', startDate: '2027-12-24', endDate: '2027-12-27', startIso: '2027-12-24T20:30:00Z', endIso: '2027-12-27T13:30:00Z', label: 'Fri, Dec 24 – Mon, Dec 27', arrivalAfternoon: true, morningDeparture: true },
+];
+
+export const DEFAULT_STATE: AppState = {
+  config: {
+    childName: 'Leon',
+    petName: 'Moustachio',
+    papaPin: '1234',
+    spreadsheetId: '1ZK6PVOuKtoMKZlbuutqk91YCYd1-3MJ1kiFVs7mH8ec',
+    calendarId: '1vr5ik21oh4jovkg4f2dkv72r0@group.calendar.google.com',
+    calendarEventName: 'Papa',
+    timezone: 'America/Toronto',
+    appsScriptUrl: '',
+    syncToken: 'leon-papa-quest',
+  },
+  chores: DEFAULT_CHORES,
+  gigCategories: DEFAULT_GIG_CATEGORIES,
+  gigs: DEFAULT_GIGS,
+  lessons: DEFAULT_LESSONS,
+  stays: INITIAL_PAPA_STAYS,
+  progressByStay: {},
+  seenAnimations: [],
+  updatedAt: new Date().toISOString(),
+};
