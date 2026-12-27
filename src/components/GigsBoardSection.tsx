@@ -234,7 +234,7 @@ export const GigsBoardSection: React.FC<GigsBoardSectionProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {categories.map(cat => {
             const catGigs = activeGigs
-              .filter(g => g.category.toLowerCase() === cat.name.toLowerCase())
+              .filter(g => g.category.trim().toLowerCase() === cat.name.trim().toLowerCase())
               .sort((a, b) => b.value - a.value || a.sortOrder - b.sortOrder);
 
             if (catGigs.length === 0) return null;

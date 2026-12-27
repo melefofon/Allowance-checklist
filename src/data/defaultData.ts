@@ -11,7 +11,7 @@ export const DEFAULT_CHORES: ChoreItem[] = [
   },
   {
     id: 'clothes',
-    title: 'Put your clothes nicely into the drawers or laundry',
+    title: 'Fold your clothes nicely into the drawers or laundry',
     highlightWord: 'nicely',
     icon: '👕',
     scheduleRule: 'every_day',
@@ -35,8 +35,8 @@ export const DEFAULT_CHORES: ChoreItem[] = [
     sortOrder: 4,
   },
   {
-    id: 'dishes',
-    title: 'Bring your dishes to the kitchen after every meal',
+    id: 'set_table',
+    title: 'Set the table for meals',
     icon: '🍽️',
     scheduleRule: 'every_day',
     active: true,
@@ -68,6 +68,10 @@ export const DEFAULT_GIGS: GigItem[] = [
   { id: 'learn_new', title: 'Learn something new!', category: 'Brain Gigs', icon: '💡', value: 1, active: true, sortOrder: 7 },
   { id: 'drawings', title: 'Nice drawings and colouring', category: 'Creative Gigs', icon: '🎨', value: 1, active: true, sortOrder: 8 },
   { id: 'lego', title: 'Make an awesome Lego creation', category: 'Creative Gigs', icon: '🧱', value: 1, active: true, sortOrder: 9 },
+  { id: 'pickup_garbage', title: 'Pick up garbage in nature', category: 'Community', icon: '🗑️🚮', value: 2, active: true, sortOrder: 10 },
+  { id: 'help_others', title: 'Help others in need', category: 'Community', icon: '🫴🤝👋', value: 2, active: true, sortOrder: 11 },
+  { id: 'piano', title: 'Practice piano', category: 'Brain Gigs', icon: '🎹', value: 2, active: true, sortOrder: 12 },
+  { id: 'litter', title: 'Clean litter', category: 'Chore Gigs', icon: '💩', value: 5, active: true, sortOrder: 13 },
 ];
 
 export const DEFAULT_LESSONS: PapaLesson[] = [
@@ -117,12 +121,13 @@ export const DEFAULT_STATE: AppState = {
   config: {
     childName: 'Leon',
     petName: 'Moustachio',
-    papaPin: '1234',
+    papaPin: '9856',
     spreadsheetId: '1ZK6PVOuKtoMKZlbuutqk91YCYd1-3MJ1kiFVs7mH8ec',
     calendarId: '1vr5ik21oh4jovkg4f2dkv72r0@group.calendar.google.com',
     calendarEventName: 'Papa',
     timezone: 'America/Toronto',
-    appsScriptUrl: '',
+    appsScriptUrl:
+      'https://script.google.com/macros/s/AKfycbwRDHFFfa7jLj91z4-Cv4PaMJG4pDFzV1kLScC-N-YU79SWXRFlztly8iCV0iqnfis/exec',
     syncToken: 'leon-papa-quest',
   },
   chores: DEFAULT_CHORES,

@@ -68,10 +68,17 @@ export async function pullStateFromGoogleSheet(
       remote.gigCategories && remote.gigCategories.length > 0
         ? remote.gigCategories.map(c => ({
             ...c,
+            name: (c.name || '').trim(),
             color: (c.color as GigCategoryDef['color']) || 'emerald',
           }))
         : currentState.gigCategories,
-    gigs: remote.gigs && remote.gigs.length > 0 ? remote.gigs : currentState.gigs,
+    gigs:
+      remote.gigs && remote.gigs.length > 0
+        ? remote.gigs.map(g => ({
+            ...g,
+            category: (g.category || 'Chore Gigs').trim(),
+          }))
+        : currentState.gigs,
     lessons:
       remote.lessons && remote.lessons.length > 0
         ? remote.lessons.map(l => ({

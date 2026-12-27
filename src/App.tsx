@@ -42,7 +42,12 @@ function loadInitialState(): AppState {
       state = {
         ...DEFAULT_STATE,
         ...parsed,
-        config: { ...DEFAULT_STATE.config, ...(parsed.config || {}) },
+        config: {
+          ...DEFAULT_STATE.config,
+          ...(parsed.config || {}),
+          appsScriptUrl: parsed.config?.appsScriptUrl || DEFAULT_STATE.config.appsScriptUrl,
+          syncToken: parsed.config?.syncToken || DEFAULT_STATE.config.syncToken,
+        },
         gigCategories: parsed.gigCategories?.length ? parsed.gigCategories : DEFAULT_STATE.gigCategories,
         gigs: parsed.gigs?.length ? parsed.gigs : DEFAULT_STATE.gigs,
         seenAnimations: parsed.seenAnimations ?? [],
@@ -99,6 +104,9 @@ export const App: React.FC = () => {
   const [syncMessage, setSyncMessage] = useState<string>('');
   const pushTimerRef = useRef<number | null>(null);
   const skipNextPushRef = useRef<boolean>(false);
+  const stateRef = useRef<AppState>(state);
+  stateRef.current = state;
+  const hasPulledFromSheetRef = useRef<boolean>(false);
 
   useEffect(() => {
     try {
@@ -111,6 +119,10 @@ export const App: React.FC = () => {
   const scheduleCloudPush = useCallback((nextState: AppState) => {
     if (!nextState.config.appsScriptUrl) {
       setSyncStatus('local');
+      return;
+    }
+    if (!hasPulledFromSheetRef.current) {
+      // Never push local state over the Google Sheet before the initial pull succeeds
       return;
     }
     if (pushTimerRef.current) {
@@ -129,6 +141,15 @@ export const App: React.FC = () => {
     }, 900);
   }, []);
 
+  const updateStateLocalOnly = useCallback((updater: (prev: AppState) => AppState) => {
+    hasPulledFromSheetRef.current = false;
+    if (pushTimerRef.current) {
+      window.clearTimeout(pushTimerRef.current);
+      pushTimerRef.current = null;
+    }
+    setState(prev => ({ ...updater(prev), updatedAt: new Date().toISOString() }));
+  }, []);
+
   const updateStateAndSync = useCallback(
     (updater: (prev: AppState) => AppState) => {
       setState(prev => {
@@ -145,14 +166,15 @@ export const App: React.FC = () => {
 
   const handleSyncNow = useCallback(
     async (refreshCalendar = false) => {
-      if (!state.config.appsScriptUrl) return;
+      const latest = stateRef.current;
+      if (!latest.config.appsScriptUrl) return;
       setSyncStatus('syncing');
       setSyncMessage(
         refreshCalendar ? 'Refreshing Leon calendar & sheet...' : 'Syncing with Google Sheet...'
       );
       try {
-        const pulled = await pullStateFromGoogleSheet(state, refreshCalendar);
-        skipNextPushRef.current = true;
+        const pulled = await pullStateFromGoogleSheet(latest, refreshCalendar);
+        hasPulledFromSheetRef.current = true;
         setState(pulled);
         setSyncStatus('synced');
         setSyncMessage(
@@ -163,7 +185,7 @@ export const App: React.FC = () => {
         setSyncMessage(err instanceof Error ? err.message : 'Failed to sync');
       }
     },
-    [state]
+    []
   );
 
   useEffect(() => {
@@ -762,6 +784,7 @@ export const App: React.FC = () => {
           syncStatus={syncStatus}
           syncMessage={syncMessage}
           onUpdateState={updateStateAndSync}
+          onUpdateSyncConfig={updateStateLocalOnly}
           onSyncNow={handleSyncNow}
           onClose={() => setShowSettings(false)}
         />

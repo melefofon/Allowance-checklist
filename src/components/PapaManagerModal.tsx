@@ -31,6 +31,7 @@ interface PapaManagerModalProps {
   syncStatus: 'idle' | 'syncing' | 'synced' | 'error' | 'local';
   syncMessage?: string;
   onUpdateState: (updater: (prev: AppState) => AppState) => void;
+  onUpdateSyncConfig: (updater: (prev: AppState) => AppState) => void;
   onSyncNow: (pullCalendar?: boolean) => Promise<void>;
   onClose: () => void;
 }
@@ -40,6 +41,7 @@ export const PapaManagerModal: React.FC<PapaManagerModalProps> = ({
   syncStatus,
   syncMessage,
   onUpdateState,
+  onUpdateSyncConfig,
   onSyncNow,
   onClose,
 }) => {
@@ -402,7 +404,7 @@ export const PapaManagerModal: React.FC<PapaManagerModalProps> = ({
                       type="url"
                       value={state.config.appsScriptUrl}
                       onChange={e =>
-                        onUpdateState(p => ({
+                        onUpdateSyncConfig(p => ({
                           ...p,
                           config: { ...p.config, appsScriptUrl: e.target.value.trim() },
                         }))
@@ -419,7 +421,7 @@ export const PapaManagerModal: React.FC<PapaManagerModalProps> = ({
                       type="text"
                       value={state.config.syncToken}
                       onChange={e =>
-                        onUpdateState(p => ({
+                        onUpdateSyncConfig(p => ({
                           ...p,
                           config: { ...p.config, syncToken: e.target.value.trim() },
                         }))
