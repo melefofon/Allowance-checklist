@@ -14,6 +14,7 @@ interface RemotePullPayload {
     lessons: AppState['lessons'];
     stays: AppState['stays'];
     progressByStay: AppState['progressByStay'];
+    goals?: AppState['goals'];
     seenAnimations?: string[];
     syncedAt: string;
   };
@@ -88,6 +89,7 @@ export async function pullStateFromGoogleSheet(
         : currentState.lessons,
     stays: remote.stays && remote.stays.length > 0 ? remote.stays : currentState.stays,
     progressByStay: remote.progressByStay || currentState.progressByStay,
+    goals: Array.isArray(remote.goals) ? remote.goals : currentState.goals,
     seenAnimations: remote.seenAnimations || currentState.seenAnimations,
     lastSyncedAt: remote.syncedAt,
     updatedAt: new Date().toISOString(),

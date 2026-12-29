@@ -30,13 +30,29 @@ function writeSheetTable(ss, name, headers, rows) {
   if (!sh) sh = ss.insertSheet(name);
   sh.clearContents();
   const matrix = [headers, ...rows];
-  sh.getRange(1, 1, matrix.length, headers.length).setValues(matrix);
+  const range = sh.getRange(1, 1, matrix.length, headers.length);
+  range.setNumberFormat('@');
+  range.setValues(matrix);
+}
+
+function normalizeDateCell(val, tz) {
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, tz || 'UTC', 'yyyy-MM-dd');
+  }
+  const str = String(val || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+    return str.slice(0, 10);
+  }
+  return str;
 }
 
 function refreshCalendarStays(ss, calendarId, keyword, timezone) {
   const cal = CalendarApp.getCalendarById(calendarId);
   if (!cal) return null;
 
+  const tz = timezone || 'America/Toronto';
+  const scriptTz = Session.getScriptTimeZone() || tz;
+  const ssTz = ss.getSpreadsheetTimeZone() || 'UTC';
   const now = new Date();
   const startWindow = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const endWindow = new Date(now.getFullYear() + 1, 11, 31);
@@ -44,40 +60,81 @@ function refreshCalendarStays(ss, calendarId, keyword, timezone) {
 
   const existingRows = getSheetRows(ss, 'Stays');
   const paidMap = {};
+  const existingIdByBase = {};
+  const existingIdByStart = {};
+  const manualRows = [];
+
   existingRows.forEach(r => {
-    paidMap[String(r.stay_id)] = {
+    const sid = String(r.stay_id || '').trim();
+    const sDate = normalizeDateCell(r.start_date, ssTz);
+    const eDate = normalizeDateCell(r.end_date, ssTz);
+    if (!sid) return;
+    paidMap[sid] = {
       paid_out: String(r.paid_out).toUpperCase() === 'TRUE',
       paid_amount: r.paid_amount ? String(r.paid_amount) : '',
       paid_at: r.paid_at ? String(r.paid_at) : '',
     };
+    if (sid.indexOf('manual_') === 0) {
+      manualRows.push([
+        sid,
+        sDate,
+        eDate,
+        String(r.start_iso || ''),
+        String(r.end_iso || ''),
+        String(r.label || ''),
+        String(r.arrival_afternoon).toUpperCase() === 'TRUE' ? 'TRUE' : 'FALSE',
+        String(r.morning_departure).toUpperCase() === 'TRUE' ? 'TRUE' : 'FALSE',
+        paidMap[sid].paid_out ? 'TRUE' : 'FALSE',
+        paidMap[sid].paid_amount,
+        paidMap[sid].paid_at,
+      ]);
+      return;
+    }
+    const base = sid.split('_')[0];
+    existingIdByBase[base + '__' + sDate] = sid;
+    if (!existingIdByStart[sDate]) existingIdByStart[sDate] = sid;
   });
 
   const target = (keyword || 'Papa').trim().toLowerCase();
   const stays = [];
+  const seenIds = {};
 
   events.forEach(ev => {
     if ((ev.getTitle() || '').trim().toLowerCase() !== target) return;
     const isAllDay = ev.isAllDayEvent();
-    const s = ev.getStartTime();
-    const e = ev.getEndTime();
-    let startDate, endDate, arrivalAfternoon, morningDeparture;
+    let s, e, startDate, endDate, arrivalAfternoon, morningDeparture;
 
     if (isAllDay) {
-      startDate = Utilities.formatDate(s, 'UTC', 'yyyy-MM-dd');
+      s = ev.getAllDayStartDate ? ev.getAllDayStartDate() : ev.getStartTime();
+      e = ev.getAllDayEndDate ? ev.getAllDayEndDate() : ev.getEndTime();
+      startDate = Utilities.formatDate(s, scriptTz, 'yyyy-MM-dd');
       const endInclusive = new Date(e.getTime() - 24 * 60 * 60 * 1000);
-      endDate = Utilities.formatDate(endInclusive, 'UTC', 'yyyy-MM-dd');
+      endDate = Utilities.formatDate(endInclusive, scriptTz, 'yyyy-MM-dd');
+      if (endDate < startDate) endDate = startDate;
       arrivalAfternoon = false;
       morningDeparture = false;
     } else {
-      startDate = Utilities.formatDate(s, timezone, 'yyyy-MM-dd');
-      endDate = Utilities.formatDate(e, timezone, 'yyyy-MM-dd');
-      const startHour = Number(Utilities.formatDate(s, timezone, 'H'));
-      const endHour = Number(Utilities.formatDate(e, timezone, 'H'));
+      s = ev.getStartTime();
+      e = ev.getEndTime();
+      startDate = Utilities.formatDate(s, tz, 'yyyy-MM-dd');
+      endDate = Utilities.formatDate(e, tz, 'yyyy-MM-dd');
+      const startHour = Number(Utilities.formatDate(s, tz, 'H'));
+      const endHour = Number(Utilities.formatDate(e, tz, 'H'));
       arrivalAfternoon = startHour >= 12;
       morningDeparture = endHour <= 12;
     }
 
-    const stayId = ev.getId().replace('@google.com', '') + '_' + startDate;
+    const rawId = ev.getId().replace('@google.com', '');
+    const defaultStayId = rawId + '_' + startDate;
+    const stayId =
+      existingIdByBase[rawId + '__' + startDate] ||
+      (paidMap[rawId] ? rawId : null) ||
+      existingIdByStart[startDate] ||
+      defaultStayId;
+
+    if (seenIds[stayId]) return;
+    seenIds[stayId] = true;
+
     const labelStart = Utilities.formatDate(new Date(startDate + 'T12:00:00Z'), 'UTC', 'EEE, MMM d');
     const labelEnd = Utilities.formatDate(new Date(endDate + 'T12:00:00Z'), 'UTC', 'EEE, MMM d');
     const prevPaid = paidMap[stayId] || { paid_out: false, paid_amount: '', paid_at: '' };
@@ -97,7 +154,9 @@ function refreshCalendarStays(ss, calendarId, keyword, timezone) {
     ]);
   });
 
-  if (stays.length > 0) {
+  const combined = stays.concat(manualRows).sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+
+  if (combined.length > 0) {
     writeSheetTable(
       ss,
       'Stays',
@@ -114,10 +173,10 @@ function refreshCalendarStays(ss, calendarId, keyword, timezone) {
         'paid_amount',
         'paid_at',
       ],
-      stays
+      combined
     );
   }
-  return stays.length;
+  return combined.length;
 }
 
 function readFullState(ss) {
@@ -165,18 +224,13 @@ function readFullState(ss) {
     sortOrder: Number(r.sort_order) || idx + 1,
   }));
 
+  const ssTz = ss.getSpreadsheetTimeZone() || 'UTC';
   const stays = getSheetRows(ss, 'Stays').map(r => ({
     stayId: String(r.stay_id),
-    startDate:
-      r.start_date instanceof Date
-        ? Utilities.formatDate(r.start_date, 'UTC', 'yyyy-MM-dd')
-        : String(r.start_date).slice(0, 10),
-    endDate:
-      r.end_date instanceof Date
-        ? Utilities.formatDate(r.end_date, 'UTC', 'yyyy-MM-dd')
-        : String(r.end_date).slice(0, 10),
-    startIso: String(r.start_iso || ''),
-    endIso: String(r.end_iso || ''),
+    startDate: normalizeDateCell(r.start_date, ssTz),
+    endDate: normalizeDateCell(r.end_date, ssTz),
+    startIso: r.start_iso instanceof Date ? r.start_iso.toISOString() : String(r.start_iso || ''),
+    endIso: r.end_iso instanceof Date ? r.end_iso.toISOString() : String(r.end_iso || ''),
     label: String(r.label || ''),
     arrivalAfternoon: String(r.arrival_afternoon).toUpperCase() === 'TRUE',
     morningDeparture: String(r.morning_departure).toUpperCase() === 'TRUE',
@@ -234,17 +288,27 @@ function readFullState(ss) {
       };
     }
     if (type === 'celebrated_day') {
-      p.celebratedDays[key] = val;
+      const normalizedDay = normalizeDateCell(r.entry_key, ssTz);
+      p.celebratedDays[normalizedDay] = val;
     }
   });
 
   let seenAnimations = [];
+  let goals = [];
   getSheetRows(ss, 'Profile').forEach(r => {
-    if (String(r.key) === 'seen_animations') {
+    const key = String(r.key);
+    if (key === 'seen_animations') {
       try {
         seenAnimations = JSON.parse(String(r.value || '[]'));
       } catch (err) {
         seenAnimations = [];
+      }
+    }
+    if (key === 'goals') {
+      try {
+        goals = JSON.parse(String(r.value || '[]'));
+      } catch (err) {
+        goals = [];
       }
     }
   });
@@ -257,6 +321,7 @@ function readFullState(ss) {
     lessons,
     stays,
     progressByStay,
+    goals,
     seenAnimations,
     syncedAt: new Date().toISOString(),
   };
@@ -448,7 +513,10 @@ function doPost(e) {
     ss,
     'Profile',
     ['key', 'value', 'updated_at'],
-    [['seen_animations', JSON.stringify(state.seenAnimations || []), nowIso]]
+    [
+      ['seen_animations', JSON.stringify(state.seenAnimations || []), nowIso],
+      ['goals', JSON.stringify(state.goals || []), nowIso],
+    ]
   );
 
   return jsonResponse({ ok: true, syncedAt: nowIso });

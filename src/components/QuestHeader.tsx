@@ -14,13 +14,13 @@ import {
   Settings,
   ShieldCheck,
   Smartphone,
+  Target,
   Unlock,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { AppConfig, PapaStay } from '../types';
 import { formatMoney, StayStats } from '../utils/schedule';
-import { MoustachioAvatar } from './MoustachioBuddy';
 
 interface QuestHeaderProps {
   config: AppConfig;
@@ -29,11 +29,12 @@ interface QuestHeaderProps {
   today: string;
   stats: StayStats;
   lifetimeBanked: number;
-  activePage: 'board' | 'badges';
+  activeGoalsCount: number;
+  activePage: 'board' | 'goals' | 'badges';
   papaUnlocked: boolean;
   muted: boolean;
   syncStatus: 'idle' | 'syncing' | 'synced' | 'error' | 'local';
-  onChangePage: (page: 'board' | 'badges') => void;
+  onChangePage: (page: 'board' | 'goals' | 'badges') => void;
   onSelectStay: (stayId: string) => void;
   onJumpToActiveOrNext: () => void;
   onToggleMute: () => void;
@@ -51,6 +52,7 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
   today,
   stats,
   lifetimeBanked,
+  activeGoalsCount,
   activePage,
   papaUnlocked,
   muted,
@@ -80,17 +82,13 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
 
   // Dynamic Moustachio message tailored to Gatekeeper + Gigs model
   let buddyMessage = `Hi ${config.childName}! Finish your Daily Checklist & Papa’s Lessons to unlock all your Gig earnings!`;
-  let buddyMood: 'happy' | 'excited' | 'proud' = 'happy';
 
   if (currentStay.paidOut) {
     buddyMessage = `Woohoo! You collected ${formatMoney(currentStay.paidAmount ?? stats.approvedDollars)} for this visit! Purr-fect job!`;
-    buddyMood = 'excited';
   } else if (stats.payoutUnlocked && stats.approvedDollars > 0) {
     buddyMessage = `MEOW-ZA!! Checklist & Lessons are 100% done! You unlocked ${formatMoney(stats.approvedDollars)} in Gig earnings!`;
-    buddyMood = 'excited';
   } else if (stats.payoutUnlocked && stats.approvedDollars === 0) {
     buddyMessage = `Awesome! Both Gatekeepers are unlocked—now pick some Gigs below to start earning money!`;
-    buddyMood = 'proud';
   } else if (stats.potentialDollars > 0) {
     const missing: string[] = [];
     if (!stats.choresGatePassed) {
@@ -102,7 +100,6 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
       missing.push(`${rem} Papa’s lesson${rem === 1 ? '' : 's'}`);
     }
     buddyMessage = `You have ${formatMoney(stats.potentialDollars)} in Gigs lined up! Finish ${missing.join(' & ')} to unlock your payout!`;
-    buddyMood = 'proud';
   } else if (isUpcoming) {
     buddyMessage = `Next Papa visit starts in ${daysUntilStart} day${daysUntilStart === 1 ? '' : 's'} (${currentStay.label})!`;
   }
@@ -112,8 +109,12 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-indigo-800/80">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-500 text-slate-950 flex items-center justify-center shadow-lg border-2 border-amber-200 text-2xl">
-            🐱
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-500 overflow-hidden shadow-lg border-2 border-amber-200 shrink-0">
+            <img
+              src="./leon-avatar.jpg"
+              alt={`${config.childName}’s avatar`}
+              className="w-full h-full object-cover"
+            />
           </div>
           <div>
             <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
@@ -127,7 +128,7 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
 
         {/* Page Switcher + Action Controls */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Board / Badges Teaser Navigation */}
+          {/* Board / Goals / Badges Navigation */}
           <div className="inline-flex bg-indigo-950/90 p-1 rounded-2xl border border-indigo-700/80">
             <button
               type="button"
@@ -140,6 +141,29 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
             >
               <Home className="w-4 h-4" />
               <span>Board</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangePage('goals')}
+              className={`btn-3d inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition ${
+                activePage === 'goals'
+                  ? 'bg-gradient-to-r from-emerald-300 to-teal-300 text-slate-950 shadow'
+                  : 'text-emerald-200 hover:text-white'
+              }`}
+            >
+              <Target className="w-4 h-4" />
+              <span>Goals</span>
+              {activeGoalsCount > 0 && (
+                <span
+                  className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${
+                    activePage === 'goals'
+                      ? 'bg-slate-950/15 text-slate-950'
+                      : 'bg-emerald-500/30 text-emerald-100'
+                  }`}
+                >
+                  {activeGoalsCount}
+                </span>
+              )}
             </button>
             <button
               type="button"
@@ -292,7 +316,13 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
         </div>
 
         <div className="flex items-center gap-3 bg-indigo-950/60 border border-indigo-700/60 rounded-2xl px-3.5 py-2 max-w-xl">
-          <MoustachioAvatar mood={buddyMood} className="w-11 h-11 shrink-0 animate-float" />
+          <div className="w-12 h-12 rounded-2xl overflow-hidden border-2 border-rose-300/70 shadow-md shrink-0 animate-float">
+            <img
+              src="./moustachio-avatar.jpg"
+              alt={`${config.petName} avatar`}
+              className="w-full h-full object-cover"
+            />
+          </div>
           <p className="text-xs sm:text-sm font-bold text-indigo-100 leading-snug">{buddyMessage}</p>
         </div>
       </div>

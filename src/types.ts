@@ -97,6 +97,21 @@ export interface StayProgress {
   celebratedDays?: Record<string, string>;
 }
 
+export interface GoalStep {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export interface GoalItem {
+  id: string;
+  title: string;
+  targetDate: string; // YYYY-MM-DD
+  steps: GoalStep[];
+  createdAt: string;
+  completedAt?: string;
+}
+
 export interface AppState {
   config: AppConfig;
   chores: ChoreItem[];
@@ -105,6 +120,7 @@ export interface AppState {
   lessons: PapaLesson[];
   stays: PapaStay[];
   progressByStay: Record<string, StayProgress>;
+  goals: GoalItem[];
   seenAnimations: string[];
   lastSyncedAt?: string;
   updatedAt: string;

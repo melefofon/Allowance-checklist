@@ -136,6 +136,7 @@ export const DEFAULT_STATE: AppState = {
   lessons: DEFAULT_LESSONS,
   stays: INITIAL_PAPA_STAYS,
   progressByStay: {},
+  goals: [],
   seenAnimations: [],
   updatedAt: new Date().toISOString(),
 };

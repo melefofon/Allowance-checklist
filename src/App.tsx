@@ -25,6 +25,8 @@ import { QuestHeader } from './components/QuestHeader';
 import { DailyChoresSection } from './components/DailyChoresSection';
 import { PapasLessonsPyramid } from './components/PapasLessonsPyramid';
 import { GigsBoardSection } from './components/GigsBoardSection';
+import { GoalsPage } from './components/GoalsPage';
+import { GoalWizardModal } from './components/GoalWizardModal';
 import { BadgesTeaserPage } from './components/BadgesTeaserPage';
 import { PapaPinModal } from './components/PapaPinModal';
 import { PapaManagerModal } from './components/PapaManagerModal';
@@ -50,6 +52,7 @@ function loadInitialState(): AppState {
         },
         gigCategories: parsed.gigCategories?.length ? parsed.gigCategories : DEFAULT_STATE.gigCategories,
         gigs: parsed.gigs?.length ? parsed.gigs : DEFAULT_STATE.gigs,
+        goals: parsed.goals ?? [],
         seenAnimations: parsed.seenAnimations ?? [],
       };
     }
@@ -84,8 +87,18 @@ function isInitialPhoneView(): boolean {
 export const App: React.FC = () => {
   const [state, setState] = useState<AppState>(() => loadInitialState());
   const [phoneApprovalMode, setPhoneApprovalMode] = useState<boolean>(() => isInitialPhoneView());
-  const [activePage, setActivePage] = useState<'board' | 'badges'>('board');
-  const today = useMemo(() => getLocalToday(state.config.timezone), [state.config.timezone]);
+  const [activePage, setActivePage] = useState<'board' | 'goals' | 'badges'>('board');
+  const [goalWizardMode, setGoalWizardMode] = useState<null | 'from_lesson' | 'standalone'>(null);
+  const [today, setToday] = useState<string>(() => getLocalToday(state.config.timezone));
+
+  useEffect(() => {
+    setToday(getLocalToday(state.config.timezone));
+    const timer = window.setInterval(() => {
+      const nextToday = getLocalToday(state.config.timezone);
+      setToday(prev => (prev === nextToday ? prev : nextToday));
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, [state.config.timezone]);
 
   const [selectedStayId, setSelectedStayId] = useState<string>(() => {
     const def = findDefaultStay(state.stays, getLocalToday(state.config.timezone));
@@ -288,6 +301,7 @@ export const App: React.FC = () => {
   };
 
   const handleTapChore = (choreId: string, date: string) => {
+    if (date > today) return;
     const key = `${choreId}__${date}`;
     const curStatus = currentProgress.choreStatus?.[key];
     if (!papaUnlocked && curStatus === 'approved') return;
@@ -426,6 +440,12 @@ export const App: React.FC = () => {
     const curStatus = currentProgress.lessonStatus?.[lessonId]?.status;
     if (!papaUnlocked && curStatus === 'approved') return;
 
+    // Selecting "Have goals" launches the Goal Wizard before marking the lesson done
+    if (lessonId === 'have_goals' && !curStatus) {
+      setGoalWizardMode('from_lesson');
+      return;
+    }
+
     const willSelect = !curStatus || (papaUnlocked && curStatus === 'pending');
     if (willSelect) {
       playBonusSound(muted);
@@ -450,6 +470,129 @@ export const App: React.FC = () => {
       return { progress: { ...prev, lessonStatus: nextLessons } };
     });
   };
+
+  const handleSaveGoal = (title: string, targetDate: string, stepTitles: string[]) => {
+    const nowIso = new Date().toISOString();
+    const newGoal = {
+      id: `goal_${Date.now()}`,
+      title,
+      targetDate,
+      steps: stepTitles.map((st, idx) => ({
+        id: `step_${Date.now()}_${idx}`,
+        title: st,
+        done: false,
+      })),
+      createdAt: nowIso,
+    };
+
+    const shouldMarkLesson = goalWizardMode === 'from_lesson';
+    setGoalWizardMode(null);
+    playBonusSound(muted);
+    confetti({ particleCount: 45, spread: 65, origin: { y: 0.65 } });
+
+    updateStateAndSync(prev => {
+      const nextGoals = [newGoal, ...(prev.goals || [])];
+      if (!shouldMarkLesson) {
+        return { ...prev, goals: nextGoals };
+      }
+
+      const existing = prev.progressByStay[currentStay.stayId] ?? EMPTY_STAY_PROGRESS;
+      const nextProg: StayProgress = {
+        ...existing,
+        lessonStatus: {
+          ...(existing.lessonStatus || {}),
+          have_goals: {
+            status: papaUnlocked ? 'approved' : 'pending',
+            updatedAt: nowIso,
+          },
+        },
+      };
+      const nextState: AppState = {
+        ...prev,
+        goals: nextGoals,
+        progressByStay: {
+          ...prev.progressByStay,
+          [currentStay.stayId]: nextProg,
+        },
+      };
+
+      const prevStats = computeStayStats(currentStay, prev);
+      const nextStats = computeStayStats(currentStay, nextState);
+      if (!prevStats.payoutUnlocked && nextStats.payoutUnlocked) {
+        playVictoryFanfare(muted);
+        fireCelebrationConfetti(true);
+      }
+      return nextState;
+    });
+  };
+
+  const handleToggleGoalStep = (goalId: string, stepId: string) => {
+    const targetGoal = (state.goals || []).find(g => g.id === goalId);
+    const targetStep = targetGoal?.steps.find(s => s.id === stepId);
+    if (!targetGoal || !targetStep) return;
+
+    const nextDone = !targetStep.done;
+    const willCompleteGoal =
+      nextDone && targetGoal.steps.every(s => (s.id === stepId ? true : s.done));
+
+    if (willCompleteGoal) {
+      playVictoryFanfare(muted);
+      fireCelebrationConfetti(true);
+    } else if (nextDone) {
+      playCheckSound(muted);
+      confetti({ particleCount: 22, spread: 45, origin: { y: 0.7 } });
+    } else {
+      playUncheckSound(muted);
+    }
+
+    updateStateAndSync(prev => ({
+      ...prev,
+      goals: (prev.goals || []).map(g => {
+        if (g.id !== goalId) return g;
+        const nextSteps = g.steps.map(s => (s.id === stepId ? { ...s, done: nextDone } : s));
+        const allDone = nextSteps.length > 0 && nextSteps.every(s => s.done);
+        return {
+          ...g,
+          steps: nextSteps,
+          completedAt: allDone ? g.completedAt || new Date().toISOString() : undefined,
+        };
+      }),
+    }));
+  };
+
+  const handleAddGoalStep = (goalId: string, stepTitle: string) => {
+    const cleaned = stepTitle.trim();
+    if (!cleaned) return;
+    playBonusSound(muted);
+    updateStateAndSync(prev => ({
+      ...prev,
+      goals: (prev.goals || []).map(g =>
+        g.id === goalId
+          ? {
+              ...g,
+              completedAt: undefined,
+              steps: [
+                ...g.steps,
+                { id: `step_${Date.now()}`, title: cleaned, done: false },
+              ],
+            }
+          : g
+      ),
+    }));
+  };
+
+  const handleDeleteGoal = (goalId: string) => {
+    playUncheckSound(muted);
+    updateStateAndSync(prev => ({
+      ...prev,
+      goals: (prev.goals || []).filter(g => g.id !== goalId),
+    }));
+  };
+
+  const activeGoalsCount = useMemo(
+    () => (state.goals || []).filter(g => !(g.steps.length > 0 && g.steps.every(s => s.done))).length,
+    [state.goals]
+  );
 
   const handleApproveSingleItem = (item: PendingApprovalItem) => {
     requirePapa(`Confirm "${item.title}" with your PIN`, () => {
@@ -680,6 +823,7 @@ export const App: React.FC = () => {
               today={today}
               stats={stats}
               lifetimeBanked={lifetimeBanked}
+              activeGoalsCount={activeGoalsCount}
               activePage={activePage}
               papaUnlocked={papaUnlocked}
               muted={muted}
@@ -698,7 +842,19 @@ export const App: React.FC = () => {
               onPayOutVisit={handlePayOutVisit}
             />
 
-            {activePage === 'badges' ? (
+            {activePage === 'goals' ? (
+              <GoalsPage
+                childName={state.config.childName}
+                goals={state.goals || []}
+                today={today}
+                papaUnlocked={papaUnlocked}
+                onOpenNewGoal={() => setGoalWizardMode('standalone')}
+                onToggleGoalStep={handleToggleGoalStep}
+                onAddGoalStep={handleAddGoalStep}
+                onDeleteGoal={handleDeleteGoal}
+                onBackToBoard={() => setActivePage('board')}
+              />
+            ) : activePage === 'badges' ? (
               <BadgesTeaserPage
                 childName={state.config.childName}
                 onBackToBoard={() => setActivePage('board')}
@@ -775,6 +931,15 @@ export const App: React.FC = () => {
           reason={pinPrompt.reason}
           onSuccess={pinPrompt.onConfirm}
           onClose={() => setPinPrompt(null)}
+        />
+      )}
+
+      {goalWizardMode && (
+        <GoalWizardModal
+          childName={state.config.childName}
+          today={today}
+          onSaveGoal={handleSaveGoal}
+          onClose={() => setGoalWizardMode(null)}
         />
       )}
 
