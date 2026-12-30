@@ -11,7 +11,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { AppConfig, PapaStay } from '../types';
-import { formatMoney, PendingApprovalItem, StayStats } from '../utils/schedule';
+import { formatMoney, formatStayDateRange, PendingApprovalItem, StayStats } from '../utils/schedule';
 
 interface PapaPhoneApprovalViewProps {
   config: AppConfig;
@@ -130,7 +130,7 @@ export const PapaPhoneApprovalView: React.FC<PapaPhoneApprovalViewProps> = ({
           >
             {sortedStays.map(s => (
               <option key={s.stayId} value={s.stayId} className="bg-slate-900">
-                {s.label} ({s.startDate.slice(0, 4)})
+                {formatStayDateRange(s)}
               </option>
             ))}
           </select>
@@ -224,10 +224,26 @@ export const PapaPhoneApprovalView: React.FC<PapaPhoneApprovalViewProps> = ({
                 {stats.lessonsApprovedTotal}/{stats.lessonsMin}
               </div>
             </div>
-            <div className="bg-emerald-950/70 border border-emerald-700/50 rounded-2xl p-2.5">
-              <div className="text-[11px] font-extrabold text-emerald-300">Gigs Earned</div>
-              <div className="font-display text-lg font-bold text-emerald-200">
-                {formatMoney(stats.approvedDollars)}
+            <div
+              className={`rounded-2xl p-2.5 border ${
+                stats.payoutUnlocked && stats.pendingDollars === 0
+                  ? 'bg-emerald-950/70 border-emerald-700/50'
+                  : 'bg-amber-950/50 border-amber-600/50'
+              }`}
+            >
+              <div
+                className={`text-[11px] font-extrabold ${
+                  stats.payoutUnlocked && stats.pendingDollars === 0 ? 'text-emerald-300' : 'text-amber-300'
+                }`}
+              >
+                {stats.payoutUnlocked && stats.pendingDollars === 0 ? 'Gigs Earned' : 'Gigs Pending'}
+              </div>
+              <div
+                className={`font-display text-2xl font-bold leading-tight ${
+                  stats.payoutUnlocked && stats.pendingDollars === 0 ? 'text-emerald-200' : 'text-amber-200'
+                }`}
+              >
+                {formatMoney(stats.potentialDollars)}
               </div>
             </div>
           </div>

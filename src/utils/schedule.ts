@@ -60,6 +60,29 @@ export function formatDayHeader(yyyyMmDd: string): { weekday: string; shortDate:
   return { weekday, shortDate, dayNum };
 }
 
+export function formatStayDateRange(stay: PapaStay): string {
+  const isoPattern = /^\d{4}-\d{2}-\d{2}$/;
+  const startValid = isoPattern.test(stay.startDate || '');
+  const endValid = isoPattern.test(stay.endDate || '');
+
+  let baseLabel = stay.label;
+  if (startValid && endValid) {
+    const start = formatDayHeader(stay.startDate);
+    const end = formatDayHeader(stay.endDate);
+    baseLabel =
+      stay.startDate === stay.endDate
+        ? `${start.weekday}, ${start.shortDate}`
+        : `${start.weekday}, ${start.shortDate} – ${end.weekday}, ${end.shortDate}`;
+  }
+
+  const startYear = startValid ? stay.startDate.slice(0, 4) : '';
+  const endYear = endValid ? stay.endDate.slice(0, 4) : '';
+  if (startYear && endYear && startYear !== endYear) {
+    return `${baseLabel} (${startYear}–${endYear})`;
+  }
+  return startYear ? `${baseLabel} (${startYear})` : baseLabel;
+}
+
 export function getLastFullDay(stay: PapaStay, dates: string[]): string {
   if (dates.length === 0) return stay.endDate;
   if (stay.morningDeparture && dates.length >= 2) {

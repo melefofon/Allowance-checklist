@@ -20,7 +20,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { AppConfig, PapaStay } from '../types';
-import { formatMoney, StayStats } from '../utils/schedule';
+import { formatMoney, formatStayDateRange, StayStats } from '../utils/schedule';
 
 interface QuestHeaderProps {
   config: AppConfig;
@@ -87,7 +87,9 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
     buddyMessage = `Woohoo! You collected ${formatMoney(currentStay.paidAmount ?? stats.approvedDollars)} for this visit! Purr-fect job!`;
   } else if (stats.payoutUnlocked && stats.approvedDollars > 0) {
     buddyMessage = `MEOW-ZA!! Checklist & Lessons are 100% done! You unlocked ${formatMoney(stats.approvedDollars)} in Gig earnings!`;
-  } else if (stats.payoutUnlocked && stats.approvedDollars === 0) {
+  } else if (stats.payoutUnlocked && stats.pendingDollars > 0) {
+    buddyMessage = `Awesome! Both Gatekeepers are done—you have ${formatMoney(stats.pendingDollars)} in Gigs waiting for Papa to confirm!`;
+  } else if (stats.payoutUnlocked && stats.potentialDollars === 0) {
     buddyMessage = `Awesome! Both Gatekeepers are unlocked—now pick some Gigs below to start earning money!`;
   } else if (stats.potentialDollars > 0) {
     const missing: string[] = [];
@@ -99,10 +101,16 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
       const rem = stats.lessonsMin - stats.lessonsApprovedTotal;
       missing.push(`${rem} Papa’s lesson${rem === 1 ? '' : 's'}`);
     }
-    buddyMessage = `You have ${formatMoney(stats.potentialDollars)} in Gigs lined up! Finish ${missing.join(' & ')} to unlock your payout!`;
+    buddyMessage = `You have ${formatMoney(stats.potentialDollars)} pending in Gigs! Finish ${missing.join(' & ')} to unlock your payout!`;
   } else if (isUpcoming) {
     buddyMessage = `Next Papa visit starts in ${daysUntilStart} day${daysUntilStart === 1 ? '' : 's'} (${currentStay.label})!`;
   }
+
+  const displayVisitDollars = currentStay.paidOut
+    ? (currentStay.paidAmount ?? stats.approvedDollars)
+    : stats.potentialDollars;
+  const isVisitEarningsPending =
+    !currentStay.paidOut && (!stats.payoutUnlocked || stats.pendingDollars > 0);
 
   return (
     <header className="bg-gradient-to-br from-indigo-950 via-indigo-900 to-violet-900 text-white rounded-3xl p-4 sm:p-5 lg:p-6 shadow-2xl border border-indigo-700/60">
@@ -260,42 +268,44 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
 
       {/* Stay Switcher + Moustachio */}
       <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-b border-indigo-800/80">
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            disabled={currentIdx <= 0}
-            onClick={() => currentIdx > 0 && onSelectStay(sortedStays[currentIdx - 1].stayId)}
-            className="btn-3d p-2 rounded-xl bg-indigo-800/80 hover:bg-indigo-700 disabled:opacity-35 border border-indigo-600/50"
-            aria-label="Previous Papa visit"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-
-          <div className="relative flex items-center gap-2 bg-indigo-950/80 border border-indigo-600/60 rounded-2xl px-3.5 py-2">
-            <Calendar className="w-4 h-4 text-amber-300 shrink-0" />
-            <select
-              value={currentStay.stayId}
-              onChange={e => onSelectStay(e.target.value)}
-              aria-label="Select Papa calendar visit"
-              className="bg-transparent text-white font-display font-bold text-sm sm:text-base focus:outline-none cursor-pointer pr-2"
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <button
+              disabled={currentIdx <= 0}
+              onClick={() => currentIdx > 0 && onSelectStay(sortedStays[currentIdx - 1].stayId)}
+              className="btn-3d p-2 rounded-xl bg-indigo-800/80 hover:bg-indigo-700 disabled:opacity-35 border border-indigo-600/50 shrink-0"
+              aria-label="Previous Papa visit"
             >
-              {sortedStays.map(s => (
-                <option key={s.stayId} value={s.stayId} className="bg-slate-900 text-white">
-                  {s.label} ({s.startDate.slice(0, 4)}) {s.paidOut ? '✅ Paid' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
+              <ChevronLeft className="w-5 h-5" />
+            </button>
 
-          <button
-            disabled={currentIdx < 0 || currentIdx >= sortedStays.length - 1}
-            onClick={() =>
-              currentIdx < sortedStays.length - 1 && onSelectStay(sortedStays[currentIdx + 1].stayId)
-            }
-            className="btn-3d p-2 rounded-xl bg-indigo-800/80 hover:bg-indigo-700 disabled:opacity-35 border border-indigo-600/50"
-            aria-label="Next Papa visit"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
+            <div className="relative flex items-center gap-2 bg-indigo-950/80 border border-indigo-600/60 rounded-2xl px-3 py-2 min-w-0 flex-1 sm:flex-initial">
+              <Calendar className="w-4 h-4 text-amber-300 shrink-0" />
+              <select
+                value={currentStay.stayId}
+                onChange={e => onSelectStay(e.target.value)}
+                aria-label="Select Papa calendar visit"
+                className="bg-transparent text-white font-display font-bold text-xs sm:text-base focus:outline-none cursor-pointer pr-1 min-w-0 w-full truncate"
+              >
+                {sortedStays.map(s => (
+                  <option key={s.stayId} value={s.stayId} className="bg-slate-900 text-white">
+                    {formatStayDateRange(s)} {s.paidOut ? '✅ Paid' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              disabled={currentIdx < 0 || currentIdx >= sortedStays.length - 1}
+              onClick={() =>
+                currentIdx < sortedStays.length - 1 && onSelectStay(sortedStays[currentIdx + 1].stayId)
+              }
+              className="btn-3d p-2 rounded-xl bg-indigo-800/80 hover:bg-indigo-700 disabled:opacity-35 border border-indigo-600/50 shrink-0"
+              aria-label="Next Papa visit"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
 
           {isCurrentActive ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-400/20 text-emerald-200 border border-emerald-400/40">
@@ -419,41 +429,61 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
 
         {/* VISIT $ TOTAL VAULT */}
         <div
-          className={`lg:col-span-4 rounded-2xl p-3.5 border-2 flex items-center justify-between gap-3 transition ${
+          className={`lg:col-span-4 rounded-2xl p-4 border-2 flex items-center justify-between gap-3 transition ${
             currentStay.paidOut
               ? 'bg-emerald-500/25 border-emerald-300 shadow-lg'
               : stats.payoutUnlocked && stats.approvedDollars > 0
               ? 'bg-gradient-to-r from-emerald-600/40 to-amber-500/30 border-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.3)]'
+              : displayVisitDollars > 0
+              ? 'bg-gradient-to-r from-indigo-950/90 via-indigo-900/80 to-amber-500/20 border-amber-400/70 shadow-[0_0_20px_rgba(251,191,36,0.18)]'
               : 'bg-indigo-950/80 border-indigo-700/80'
           }`}
         >
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-amber-300">
-              {stats.payoutUnlocked || currentStay.paidOut ? (
+              {currentStay.paidOut ? (
                 <>
                   <Unlock className="w-3.5 h-3.5 text-emerald-300" />
-                  <span className="text-emerald-200">
-                    {currentStay.paidOut ? 'Visit Paid Out!' : 'Payout Unlocked!'}
-                  </span>
+                  <span className="text-emerald-200">Visit Paid Out!</span>
+                </>
+              ) : stats.payoutUnlocked && !isVisitEarningsPending ? (
+                <>
+                  <Unlock className="w-3.5 h-3.5 text-emerald-300" />
+                  <span className="text-emerald-200">Payout Unlocked!</span>
                 </>
               ) : (
                 <>
-                  <Lock className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Visit Earnings (Locked)</span>
+                  <Clock className="w-3.5 h-3.5 text-amber-300" />
+                  <span>This Visit Earnings</span>
                 </>
               )}
             </div>
 
-            <div className="flex items-baseline gap-2 mt-0.5 flex-wrap">
-              <span className="font-display text-3xl sm:text-4xl font-bold text-white leading-none">
-                {formatMoney(stats.approvedDollars)}
+            <div className="flex items-center gap-2.5 mt-1 flex-wrap">
+              <span
+                className={`font-display text-5xl sm:text-6xl font-black leading-none tracking-tight ${
+                  currentStay.paidOut || (stats.payoutUnlocked && !isVisitEarningsPending)
+                    ? 'text-emerald-200'
+                    : displayVisitDollars > 0
+                    ? 'text-amber-200 drop-shadow-[0_2px_10px_rgba(251,191,36,0.35)]'
+                    : 'text-white'
+                }`}
+              >
+                {formatMoney(displayVisitDollars)}
               </span>
-              {stats.pendingDollars > 0 && (
-                <span className="text-xs font-black text-amber-300">
-                  +{formatMoney(stats.pendingDollars)} waiting
+              {isVisitEarningsPending && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wide bg-amber-400/20 text-amber-200 border border-amber-300/60">
+                  <Clock className="w-3.5 h-3.5" />
+                  Pending
                 </span>
               )}
             </div>
+
+            {!currentStay.paidOut && stats.approvedDollars > 0 && stats.pendingDollars > 0 && (
+              <div className="text-[11px] font-extrabold text-amber-200/90 mt-1 leading-tight">
+                {formatMoney(stats.approvedDollars)} confirmed • {formatMoney(stats.pendingDollars)} waiting for Papa
+              </div>
+            )}
 
             {!stats.payoutUnlocked && !currentStay.paidOut && (
               <div className="text-[11px] font-bold text-indigo-200 mt-1 leading-tight">
@@ -482,12 +512,14 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
 
           <div
             className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0 border-2 ${
-              stats.payoutUnlocked || currentStay.paidOut
+              currentStay.paidOut || (stats.payoutUnlocked && !isVisitEarningsPending)
                 ? 'bg-emerald-400/20 border-emerald-300'
+                : displayVisitDollars > 0
+                ? 'bg-amber-400/20 border-amber-300/70'
                 : 'bg-indigo-900/70 border-indigo-600'
             }`}
           >
-            {currentStay.paidOut ? '🎉' : stats.payoutUnlocked ? '💵' : '🔒'}
+            {currentStay.paidOut ? '🎉' : stats.payoutUnlocked && !isVisitEarningsPending ? '💵' : displayVisitDollars > 0 ? '⏳' : '🔒'}
           </div>
         </div>
       </div>

@@ -40,8 +40,13 @@ function normalizeDateCell(val, tz) {
     return Utilities.formatDate(val, tz || 'UTC', 'yyyy-MM-dd');
   }
   const str = String(val || '').trim();
+  if (!str) return '';
   if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
     return str.slice(0, 10);
+  }
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    return Utilities.formatDate(parsed, tz || 'UTC', 'yyyy-MM-dd');
   }
   return str;
 }
@@ -56,6 +61,7 @@ function refreshCalendarStays(ss, calendarId, keyword, timezone) {
   const now = new Date();
   const startWindow = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const endWindow = new Date(now.getFullYear() + 1, 11, 31);
+  const startWindowDate = Utilities.formatDate(startWindow, tz, 'yyyy-MM-dd');
   const events = cal.getEvents(startWindow, endWindow);
 
   const existingRows = getSheetRows(ss, 'Stays');
@@ -63,32 +69,38 @@ function refreshCalendarStays(ss, calendarId, keyword, timezone) {
   const existingIdByBase = {};
   const existingIdByStart = {};
   const manualRows = [];
+  const preservedHistoryRows = [];
 
   existingRows.forEach(r => {
     const sid = String(r.stay_id || '').trim();
     const sDate = normalizeDateCell(r.start_date, ssTz);
     const eDate = normalizeDateCell(r.end_date, ssTz);
     if (!sid) return;
+    const isPaid = String(r.paid_out).toUpperCase() === 'TRUE';
     paidMap[sid] = {
-      paid_out: String(r.paid_out).toUpperCase() === 'TRUE',
+      paid_out: isPaid,
       paid_amount: r.paid_amount ? String(r.paid_amount) : '',
       paid_at: r.paid_at ? String(r.paid_at) : '',
     };
+    const serializedRow = [
+      sid,
+      sDate,
+      eDate,
+      r.start_iso instanceof Date ? r.start_iso.toISOString() : String(r.start_iso || ''),
+      r.end_iso instanceof Date ? r.end_iso.toISOString() : String(r.end_iso || ''),
+      String(r.label || ''),
+      String(r.arrival_afternoon).toUpperCase() === 'TRUE' ? 'TRUE' : 'FALSE',
+      String(r.morning_departure).toUpperCase() === 'TRUE' ? 'TRUE' : 'FALSE',
+      isPaid ? 'TRUE' : 'FALSE',
+      paidMap[sid].paid_amount,
+      paidMap[sid].paid_at,
+    ];
     if (sid.indexOf('manual_') === 0) {
-      manualRows.push([
-        sid,
-        sDate,
-        eDate,
-        String(r.start_iso || ''),
-        String(r.end_iso || ''),
-        String(r.label || ''),
-        String(r.arrival_afternoon).toUpperCase() === 'TRUE' ? 'TRUE' : 'FALSE',
-        String(r.morning_departure).toUpperCase() === 'TRUE' ? 'TRUE' : 'FALSE',
-        paidMap[sid].paid_out ? 'TRUE' : 'FALSE',
-        paidMap[sid].paid_amount,
-        paidMap[sid].paid_at,
-      ]);
+      manualRows.push(serializedRow);
       return;
+    }
+    if (isPaid || (eDate && eDate < startWindowDate)) {
+      preservedHistoryRows.push(serializedRow);
     }
     const base = sid.split('_')[0];
     existingIdByBase[base + '__' + sDate] = sid;
@@ -105,11 +117,24 @@ function refreshCalendarStays(ss, calendarId, keyword, timezone) {
     let s, e, startDate, endDate, arrivalAfternoon, morningDeparture;
 
     if (isAllDay) {
+      const calTz = (cal.getTimeZone && cal.getTimeZone()) || scriptTz;
       s = ev.getAllDayStartDate ? ev.getAllDayStartDate() : ev.getStartTime();
-      e = ev.getAllDayEndDate ? ev.getAllDayEndDate() : ev.getEndTime();
-      startDate = Utilities.formatDate(s, scriptTz, 'yyyy-MM-dd');
-      const endInclusive = new Date(e.getTime() - 24 * 60 * 60 * 1000);
-      endDate = Utilities.formatDate(endInclusive, scriptTz, 'yyyy-MM-dd');
+      try {
+        e = ev.getAllDayEndDate ? ev.getAllDayEndDate() : ev.getEndTime();
+      } catch (err) {
+        e = ev.getEndTime();
+      }
+      // Detect which timezone s aligns to midnight in (handles UTC calendar vs local script timezone)
+      const allDayTz =
+        Utilities.formatDate(s, scriptTz, 'HH:mm') === '00:00'
+          ? scriptTz
+          : Utilities.formatDate(s, calTz, 'HH:mm') === '00:00'
+          ? calTz
+          : tz;
+      startDate = Utilities.formatDate(s, allDayTz, 'yyyy-MM-dd');
+      // Subtract 12 hours (instead of 24h) so DST transitions never shift an all-day end date by an extra day
+      const endInclusive = new Date(e.getTime() - 12 * 60 * 60 * 1000);
+      endDate = Utilities.formatDate(endInclusive, allDayTz, 'yyyy-MM-dd');
       if (endDate < startDate) endDate = startDate;
       arrivalAfternoon = false;
       morningDeparture = false;
@@ -152,6 +177,13 @@ function refreshCalendarStays(ss, calendarId, keyword, timezone) {
       prevPaid.paid_amount,
       prevPaid.paid_at,
     ]);
+  });
+
+  preservedHistoryRows.forEach(row => {
+    if (!seenIds[row[0]]) {
+      seenIds[row[0]] = true;
+      stays.push(row);
+    }
   });
 
   const combined = stays.concat(manualRows).sort((a, b) => String(a[1]).localeCompare(String(b[1])));

@@ -78,6 +78,8 @@ export const GigsBoardSection: React.FC<GigsBoardSectionProps> = ({
   const [customCategory, setCustomCategory] = useState(categories[0]?.name || 'Chore Gigs');
 
   const activeGigs = gigs.filter(g => g.active);
+  const totalGigDollars = Math.round((approvedDollars + pendingDollars) * 100) / 100;
+  const isGigTotalPending = !payoutUnlocked || pendingDollars > 0;
 
   const handleCustomSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -185,14 +187,13 @@ export const GigsBoardSection: React.FC<GigsBoardSectionProps> = ({
               Paid Gigs
             </h2>
             <span
-              className={`text-xs sm:text-sm font-black px-3 py-1 rounded-full border ${
-                payoutUnlocked
+              className={`text-sm sm:text-base font-black px-3.5 py-1 rounded-full border-2 ${
+                !isGigTotalPending
                   ? 'bg-emerald-100 text-emerald-900 border-emerald-400'
                   : 'bg-amber-100 text-amber-900 border-amber-300'
               }`}
             >
-              {formatMoney(approvedDollars)} Earned
-              {pendingDollars > 0 ? ` (+${formatMoney(pendingDollars)} waiting)` : ''}
+              {formatMoney(totalGigDollars)} {!isGigTotalPending ? 'Earned' : 'Pending'}
             </span>
           </div>
           <p className="text-xs sm:text-sm font-bold text-slate-500 mt-1">

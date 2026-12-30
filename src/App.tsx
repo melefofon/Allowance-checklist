@@ -203,7 +203,8 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (!state.config.appsScriptUrl) return;
-    handleSyncNow(false);
+    // Refresh calendar visit dates on initial load so calendar edits sync automatically
+    handleSyncNow(true);
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible' && state.config.appsScriptUrl) {
@@ -810,7 +811,7 @@ export const App: React.FC = () => {
           onPayOutVisit={handlePayOutVisit}
           onTogglePapaLock={handleTogglePapaLock}
           onOpenSettings={handleOpenSettings}
-          onSyncNow={() => handleSyncNow(false)}
+          onSyncNow={() => handleSyncNow(true)}
           onExitPhoneView={() => setPhoneApprovalMode(false)}
         />
       ) : (
@@ -838,7 +839,7 @@ export const App: React.FC = () => {
               onTogglePapaLock={handleTogglePapaLock}
               onOpenSettings={handleOpenSettings}
               onOpenPhoneApproval={() => setPhoneApprovalMode(true)}
-              onSyncNow={() => handleSyncNow(false)}
+              onSyncNow={() => handleSyncNow(true)}
               onPayOutVisit={handlePayOutVisit}
             />
 
