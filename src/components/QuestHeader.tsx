@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Cloud,
   CloudOff,
   Home,
@@ -13,7 +12,6 @@ import {
   RefreshCw,
   Settings,
   ShieldCheck,
-  Smartphone,
   Target,
   Unlock,
   Volume2,
@@ -40,7 +38,7 @@ interface QuestHeaderProps {
   onToggleMute: () => void;
   onTogglePapaLock: () => void;
   onOpenSettings: () => void;
-  onOpenPhoneApproval: () => void;
+  // onOpenPhoneApproval: () => void; // Commented out Papa approval process for now
   onSyncNow: () => void;
   onPayOutVisit: () => void;
 }
@@ -63,7 +61,7 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
   onToggleMute,
   onTogglePapaLock,
   onOpenSettings,
-  onOpenPhoneApproval,
+  // onOpenPhoneApproval,
   onSyncNow,
   onPayOutVisit,
 }) => {
@@ -87,11 +85,9 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
     buddyMessage = `Woohoo! You collected ${formatMoney(currentStay.paidAmount ?? stats.approvedDollars)} for this visit! Purr-fect job!`;
   } else if (stats.payoutUnlocked && stats.approvedDollars > 0) {
     buddyMessage = `MEOW-ZA!! Checklist & Lessons are 100% done! You unlocked ${formatMoney(stats.approvedDollars)} in Gig earnings!`;
-  } else if (stats.payoutUnlocked && stats.pendingDollars > 0) {
-    buddyMessage = `Awesome! Both Gatekeepers are done—you have ${formatMoney(stats.pendingDollars)} in Gigs waiting for Papa to confirm!`;
-  } else if (stats.payoutUnlocked && stats.potentialDollars === 0) {
+  } else if (stats.payoutUnlocked && stats.approvedDollars === 0) {
     buddyMessage = `Awesome! Both Gatekeepers are unlocked—now pick some Gigs below to start earning money!`;
-  } else if (stats.potentialDollars > 0) {
+  } else if (stats.approvedDollars > 0) {
     const missing: string[] = [];
     if (!stats.choresGatePassed) {
       const rem = stats.requiredChoresTotal - stats.approvedChoresCount;
@@ -101,27 +97,25 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
       const rem = stats.lessonsMin - stats.lessonsApprovedTotal;
       missing.push(`${rem} Papa’s lesson${rem === 1 ? '' : 's'}`);
     }
-    buddyMessage = `You have ${formatMoney(stats.potentialDollars)} pending in Gigs! Finish ${missing.join(' & ')} to unlock your payout!`;
+    buddyMessage = `You have ${formatMoney(stats.approvedDollars)} earned in Gigs! Finish ${missing.join(' & ')} to unlock your payout!`;
   } else if (isUpcoming) {
     buddyMessage = `Next Papa visit starts in ${daysUntilStart} day${daysUntilStart === 1 ? '' : 's'} (${currentStay.label})!`;
   }
 
   const displayVisitDollars = currentStay.paidOut
     ? (currentStay.paidAmount ?? stats.approvedDollars)
-    : stats.potentialDollars;
-  const isVisitEarningsPending =
-    !currentStay.paidOut && (!stats.payoutUnlocked || stats.pendingDollars > 0);
+    : stats.approvedDollars;
 
   return (
     <header className="bg-gradient-to-br from-indigo-950 via-indigo-900 to-violet-900 text-white rounded-3xl p-4 sm:p-5 lg:p-6 shadow-2xl border border-indigo-700/60">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-indigo-800/80">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-500 overflow-hidden shadow-lg border-2 border-amber-200 shrink-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-500 overflow-hidden shadow-lg border-2 border-amber-200 shrink-0 flex items-end justify-center">
             <img
-              src="./leon-avatar.jpg"
+              src="./leon-avatar.png"
               alt={`${config.childName}’s avatar`}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain pt-0.5"
             />
           </div>
           <div>
@@ -190,7 +184,7 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
             </button>
           </div>
 
-          {/* Pending Approvals Button */}
+          {/* Commented out Papa Approval button for now:
           <button
             onClick={onOpenPhoneApproval}
             className={`btn-3d flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold border shadow-md transition ${
@@ -207,6 +201,7 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
                 : 'Papa Approve'}
             </span>
           </button>
+          */}
 
           {/* Cloud Sync */}
           <button
@@ -355,10 +350,6 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
               <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-300">
                 <CheckCircle2 className="w-4 h-4" /> Complete!
               </span>
-            ) : stats.pendingChoresCount > 0 ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-black text-amber-300">
-                <Clock className="w-3.5 h-3.5" /> +{stats.pendingChoresCount} waiting
-              </span>
             ) : (
               <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-200 border border-rose-400/30">
                 Required
@@ -396,10 +387,6 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
             {stats.lessonsGatePassed ? (
               <span className="inline-flex items-center gap-1 text-xs font-black text-emerald-300">
                 <CheckCircle2 className="w-4 h-4" /> Complete!
-              </span>
-            ) : stats.lessonsPendingTotal > 0 ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-black text-amber-300">
-                <Clock className="w-3.5 h-3.5" /> +{stats.lessonsPendingTotal} waiting
               </span>
             ) : (
               <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-200 border border-rose-400/30">
@@ -446,14 +433,14 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
                   <Unlock className="w-3.5 h-3.5 text-emerald-300" />
                   <span className="text-emerald-200">Visit Paid Out!</span>
                 </>
-              ) : stats.payoutUnlocked && !isVisitEarningsPending ? (
+              ) : stats.payoutUnlocked ? (
                 <>
                   <Unlock className="w-3.5 h-3.5 text-emerald-300" />
                   <span className="text-emerald-200">Payout Unlocked!</span>
                 </>
               ) : (
                 <>
-                  <Clock className="w-3.5 h-3.5 text-amber-300" />
+                  <Lock className="w-3.5 h-3.5 text-amber-300" />
                   <span>This Visit Earnings</span>
                 </>
               )}
@@ -462,7 +449,7 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
             <div className="flex items-center gap-2.5 mt-1 flex-wrap">
               <span
                 className={`font-display text-5xl sm:text-6xl font-black leading-none tracking-tight ${
-                  currentStay.paidOut || (stats.payoutUnlocked && !isVisitEarningsPending)
+                  currentStay.paidOut || stats.payoutUnlocked
                     ? 'text-emerald-200'
                     : displayVisitDollars > 0
                     ? 'text-amber-200 drop-shadow-[0_2px_10px_rgba(251,191,36,0.35)]'
@@ -471,19 +458,8 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
               >
                 {formatMoney(displayVisitDollars)}
               </span>
-              {isVisitEarningsPending && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wide bg-amber-400/20 text-amber-200 border border-amber-300/60">
-                  <Clock className="w-3.5 h-3.5" />
-                  Pending
-                </span>
-              )}
+              {/* Commented out Pending pill badge for now */}
             </div>
-
-            {!currentStay.paidOut && stats.approvedDollars > 0 && stats.pendingDollars > 0 && (
-              <div className="text-[11px] font-extrabold text-amber-200/90 mt-1 leading-tight">
-                {formatMoney(stats.approvedDollars)} confirmed • {formatMoney(stats.pendingDollars)} waiting for Papa
-              </div>
-            )}
 
             {!stats.payoutUnlocked && !currentStay.paidOut && (
               <div className="text-[11px] font-bold text-indigo-200 mt-1 leading-tight">
@@ -512,14 +488,14 @@ export const QuestHeader: React.FC<QuestHeaderProps> = ({
 
           <div
             className={`w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0 border-2 ${
-              currentStay.paidOut || (stats.payoutUnlocked && !isVisitEarningsPending)
+              currentStay.paidOut || stats.payoutUnlocked
                 ? 'bg-emerald-400/20 border-emerald-300'
                 : displayVisitDollars > 0
                 ? 'bg-amber-400/20 border-amber-300/70'
                 : 'bg-indigo-900/70 border-indigo-600'
             }`}
           >
-            {currentStay.paidOut ? '🎉' : stats.payoutUnlocked && !isVisitEarningsPending ? '💵' : displayVisitDollars > 0 ? '⏳' : '🔒'}
+            {currentStay.paidOut ? '🎉' : stats.payoutUnlocked ? '💵' : '🔒'}
           </div>
         </div>
       </div>

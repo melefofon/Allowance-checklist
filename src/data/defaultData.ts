@@ -88,7 +88,7 @@ export const DEFAULT_LESSONS: PapaLesson[] = [
 
 export const INITIAL_PAPA_STAYS: PapaStay[] = [
   { stayId: '0htmj047rsdtf1t255lc716q9i_20261211T203000Z', startDate: '2026-12-10', endDate: '2026-12-14', startIso: '2026-12-10T20:30:00Z', endIso: '2026-12-14T13:30:00Z', label: 'Thu, Dec 10 – Mon, Dec 14', arrivalAfternoon: true, morningDeparture: true },
-  { stayId: '3eqa07mje40gc0jtjh1iopklcj', startDate: '2026-12-28', endDate: '2027-01-04', startIso: '2026-12-28T09:00:00', endIso: '2027-01-04T18:00:00', label: 'Mon, Dec 28 – Mon, Jan 4', arrivalAfternoon: false, morningDeparture: false },
+  { stayId: '3eqa07mje40gc0jtjh1iopklcj', startDate: '2026-12-28', endDate: '2027-01-06', startIso: '2026-12-28T05:00:00.000Z', endIso: '2027-01-07T05:00:00.000Z', label: 'Mon, Dec 28 – Wed, Jan 6', arrivalAfternoon: false, morningDeparture: false },
   { stayId: '0htmj047rsdtf1t255lc716q9i_20270108T203000Z', startDate: '2027-01-08', endDate: '2027-01-11', startIso: '2027-01-08T20:30:00Z', endIso: '2027-01-11T13:30:00Z', label: 'Fri, Jan 8 – Mon, Jan 11', arrivalAfternoon: true, morningDeparture: true },
   { stayId: '0htmj047rsdtf1t255lc716q9i_20270122T203000Z', startDate: '2027-01-21', endDate: '2027-01-24', startIso: '2027-01-21T20:30:00Z', endIso: '2027-01-24T13:30:00Z', label: 'Thu, Jan 21 – Sun, Jan 24', arrivalAfternoon: true, morningDeparture: true },
   { stayId: '0htmj047rsdtf1t255lc716q9i_20270205T203000Z', startDate: '2027-02-04', endDate: '2027-02-07', startIso: '2027-02-04T20:30:00Z', endIso: '2027-02-07T13:30:00Z', label: 'Thu, Feb 4 – Sun, Feb 7', arrivalAfternoon: true, morningDeparture: true },

@@ -10,8 +10,8 @@ import {
   formatDayHeader,
   getLocalToday,
   isChoreRequiredOnDate,
-  listPendingApprovalsForStay,
-  PendingApprovalItem,
+  // listPendingApprovalsForStay,
+  // PendingApprovalItem,
   resolveGigCategories,
 } from './utils/schedule';
 import {
@@ -31,7 +31,8 @@ import { BadgesTeaserPage } from './components/BadgesTeaserPage';
 import { PapaPinModal } from './components/PapaPinModal';
 import { PapaManagerModal } from './components/PapaManagerModal';
 import { DailyFinaleModal, pickNextFinaleScene } from './components/DailyFinaleModal';
-import { PapaPhoneApprovalView } from './components/PapaPhoneApprovalView';
+// Commented out Papa phone approval view for now:
+// import { PapaPhoneApprovalView } from './components/PapaPhoneApprovalView';
 
 const STORAGE_KEY = 'leons_allowance_quest_v3_gigs';
 
@@ -78,15 +79,16 @@ function loadInitialState(): AppState {
   return state;
 }
 
-function isInitialPhoneView(): boolean {
-  if (typeof window === 'undefined') return false;
-  const params = new URLSearchParams(window.location.search);
-  return params.get('view') === 'papa' || window.location.hash === '#papa';
-}
+// Commented out Papa phone approval view for now:
+// function isInitialPhoneView(): boolean {
+//   if (typeof window === 'undefined') return false;
+//   const params = new URLSearchParams(window.location.search);
+//   return params.get('view') === 'papa' || window.location.hash === '#papa';
+// }
 
 export const App: React.FC = () => {
   const [state, setState] = useState<AppState>(() => loadInitialState());
-  const [phoneApprovalMode, setPhoneApprovalMode] = useState<boolean>(() => isInitialPhoneView());
+  // const [phoneApprovalMode, setPhoneApprovalMode] = useState<boolean>(() => isInitialPhoneView());
   const [activePage, setActivePage] = useState<'board' | 'goals' | 'badges'>('board');
   const [goalWizardMode, setGoalWizardMode] = useState<null | 'from_lesson' | 'standalone'>(null);
   const [today, setToday] = useState<string>(() => getLocalToday(state.config.timezone));
@@ -247,10 +249,11 @@ export const App: React.FC = () => {
   const stats = useMemo(() => computeStayStats(currentStay, state), [currentStay, state]);
   const lifetimeBanked = useMemo(() => computeLifetimeBanked(state), [state]);
   const gigCategories = useMemo(() => resolveGigCategories(state), [state]);
-  const pendingItems = useMemo(
-    () => listPendingApprovalsForStay(currentStay, state),
-    [currentStay, state]
-  );
+  // Commented out Papa approval queue for now:
+  // const pendingItems = useMemo(
+  //   () => listPendingApprovalsForStay(currentStay, state),
+  //   [currentStay, state]
+  // );
 
   const requirePapa = (reason: string, action: () => void) => {
     if (papaUnlocked) {
@@ -305,9 +308,8 @@ export const App: React.FC = () => {
     if (date > today) return;
     const key = `${choreId}__${date}`;
     const curStatus = currentProgress.choreStatus?.[key];
-    if (!papaUnlocked && curStatus === 'approved') return;
-
-    const willSelect = !curStatus || (papaUnlocked && curStatus === 'pending');
+    // Papa approval commented out for now — toggle directly between done ('approved') and unchecked
+    const willSelect = !curStatus;
     if (willSelect) {
       playCheckSound(muted);
       confetti({ particleCount: 22, spread: 45, origin: { y: 0.72 } });
@@ -320,11 +322,8 @@ export const App: React.FC = () => {
     mutateStayProgress(currentStay.stayId, (prev, fullPrev) => {
       const nextChoreStatus = { ...(prev.choreStatus || {}) };
       if (!curStatus) {
-        nextChoreStatus[key] = papaUnlocked ? 'approved' : 'pending';
-      } else if (curStatus === 'pending') {
-        if (papaUnlocked) nextChoreStatus[key] = 'approved';
-        else delete nextChoreStatus[key];
-      } else if (curStatus === 'approved' && papaUnlocked) {
+        nextChoreStatus[key] = 'approved';
+      } else {
         delete nextChoreStatus[key];
       }
 
@@ -362,9 +361,8 @@ export const App: React.FC = () => {
     confetti({ particleCount: 25, spread: 50, origin: { y: 0.7 } });
     mutateStayProgress(currentStay.stayId, prev => {
       const cur = prev.gigCounts?.[gigId] ?? { approved: 0, pending: 0 };
-      const nextEntry = papaUnlocked
-        ? { approved: (cur.approved || 0) + 1, pending: cur.pending || 0 }
-        : { approved: cur.approved || 0, pending: (cur.pending || 0) + 1 };
+      // Papa approval commented out for now — count immediately as approved with no pending
+      const nextEntry = { approved: (cur.approved || 0) + (cur.pending || 0) + 1, pending: 0 };
       return {
         progress: {
           ...prev,
@@ -378,24 +376,14 @@ export const App: React.FC = () => {
     playUncheckSound(muted);
     mutateStayProgress(currentStay.stayId, prev => {
       const cur = prev.gigCounts?.[gigId] ?? { approved: 0, pending: 0 };
-      if ((cur.pending || 0) > 0) {
+      const total = (cur.approved || 0) + (cur.pending || 0);
+      if (total > 0) {
         return {
           progress: {
             ...prev,
             gigCounts: {
               ...(prev.gigCounts || {}),
-              [gigId]: { approved: cur.approved || 0, pending: cur.pending - 1 },
-            },
-          },
-        };
-      }
-      if (papaUnlocked && (cur.approved || 0) > 0) {
-        return {
-          progress: {
-            ...prev,
-            gigCounts: {
-              ...(prev.gigCounts || {}),
-              [gigId]: { approved: cur.approved - 1, pending: 0 },
+              [gigId]: { approved: total - 1, pending: 0 },
             },
           },
         };
@@ -417,7 +405,8 @@ export const App: React.FC = () => {
             title,
             category,
             value,
-            status: papaUnlocked ? 'approved' : 'pending',
+            // Papa approval commented out for now — immediately approved
+            status: 'approved',
             createdAt: new Date().toISOString(),
           },
         ],
@@ -430,16 +419,13 @@ export const App: React.FC = () => {
     mutateStayProgress(currentStay.stayId, prev => ({
       progress: {
         ...prev,
-        customGigs: (prev.customGigs ?? []).filter(
-          c => c.id !== id || (c.status === 'approved' && !papaUnlocked)
-        ),
+        customGigs: (prev.customGigs ?? []).filter(c => c.id !== id),
       },
     }));
   };
 
   const handleTapLesson = (lessonId: string) => {
     const curStatus = currentProgress.lessonStatus?.[lessonId]?.status;
-    if (!papaUnlocked && curStatus === 'approved') return;
 
     // Selecting "Have goals" launches the Goal Wizard before marking the lesson done
     if (lessonId === 'have_goals' && !curStatus) {
@@ -447,7 +433,8 @@ export const App: React.FC = () => {
       return;
     }
 
-    const willSelect = !curStatus || (papaUnlocked && curStatus === 'pending');
+    // Papa approval commented out for now — toggle directly between done ('approved') and unchecked
+    const willSelect = !curStatus;
     if (willSelect) {
       playBonusSound(muted);
       confetti({ particleCount: 28, spread: 55, origin: { y: 0.7 } });
@@ -459,13 +446,10 @@ export const App: React.FC = () => {
       const nextLessons = { ...(prev.lessonStatus || {}) };
       if (!curStatus) {
         nextLessons[lessonId] = {
-          status: papaUnlocked ? 'approved' : 'pending',
+          status: 'approved',
           updatedAt: new Date().toISOString(),
         };
-      } else if (curStatus === 'pending') {
-        if (papaUnlocked) nextLessons[lessonId] = { status: 'approved', updatedAt: new Date().toISOString() };
-        else delete nextLessons[lessonId];
-      } else if (curStatus === 'approved' && papaUnlocked) {
+      } else {
         delete nextLessons[lessonId];
       }
       return { progress: { ...prev, lessonStatus: nextLessons } };
@@ -503,7 +487,8 @@ export const App: React.FC = () => {
         lessonStatus: {
           ...(existing.lessonStatus || {}),
           have_goals: {
-            status: papaUnlocked ? 'approved' : 'pending',
+            // Papa approval commented out for now — immediately approved
+            status: 'approved',
             updatedAt: nowIso,
           },
         },
@@ -595,141 +580,11 @@ export const App: React.FC = () => {
     [state.goals]
   );
 
-  const handleApproveSingleItem = (item: PendingApprovalItem) => {
-    requirePapa(`Confirm "${item.title}" with your PIN`, () => {
-      playCheckSound(muted);
-      mutateStayProgress(item.stayId, prev => {
-        if (item.kind === 'chore') {
-          return {
-            progress: {
-              ...prev,
-              choreStatus: { ...(prev.choreStatus || {}), [item.targetKey]: 'approved' },
-            },
-          };
-        }
-        if (item.kind === 'gig') {
-          const cur = prev.gigCounts?.[item.targetKey] ?? { approved: 0, pending: 0 };
-          if ((cur.pending || 0) <= 0) return { progress: prev };
-          return {
-            progress: {
-              ...prev,
-              gigCounts: {
-                ...(prev.gigCounts || {}),
-                [item.targetKey]: { approved: (cur.approved || 0) + 1, pending: cur.pending - 1 },
-              },
-            },
-          };
-        }
-        if (item.kind === 'custom_gig') {
-          return {
-            progress: {
-              ...prev,
-              customGigs: (prev.customGigs || []).map(cg =>
-                cg.id === item.targetKey ? { ...cg, status: 'approved' } : cg
-              ),
-            },
-          };
-        }
-        if (item.kind === 'lesson') {
-          return {
-            progress: {
-              ...prev,
-              lessonStatus: {
-                ...(prev.lessonStatus || {}),
-                [item.targetKey]: { status: 'approved', updatedAt: new Date().toISOString() },
-              },
-            },
-          };
-        }
-        return { progress: prev };
-      });
-    });
-  };
-
-  const handleRejectSingleItem = (item: PendingApprovalItem) => {
-    requirePapa(`Send back "${item.title}"`, () => {
-      playUncheckSound(muted);
-      mutateStayProgress(item.stayId, prev => {
-        if (item.kind === 'chore') {
-          const next = { ...(prev.choreStatus || {}) };
-          delete next[item.targetKey];
-          return { progress: { ...prev, choreStatus: next } };
-        }
-        if (item.kind === 'gig') {
-          const cur = prev.gigCounts?.[item.targetKey] ?? { approved: 0, pending: 0 };
-          return {
-            progress: {
-              ...prev,
-              gigCounts: {
-                ...(prev.gigCounts || {}),
-                [item.targetKey]: {
-                  approved: cur.approved || 0,
-                  pending: Math.max(0, (cur.pending || 0) - 1),
-                },
-              },
-            },
-          };
-        }
-        if (item.kind === 'custom_gig') {
-          return {
-            progress: {
-              ...prev,
-              customGigs: (prev.customGigs || []).filter(cg => cg.id !== item.targetKey),
-            },
-          };
-        }
-        if (item.kind === 'lesson') {
-          const next = { ...(prev.lessonStatus || {}) };
-          delete next[item.targetKey];
-          return { progress: { ...prev, lessonStatus: next } };
-        }
-        return { progress: prev };
-      });
-    });
-  };
-
-  const handleApproveAll = () => {
-    requirePapa('Enter Papa PIN to confirm all waiting selections', () => {
-      playBonusSound(muted);
-      fireCelebrationConfetti(false);
-      mutateStayProgress(currentStay.stayId, prev => {
-        const nextChores = { ...(prev.choreStatus || {}) };
-        Object.keys(nextChores).forEach(k => {
-          if (nextChores[k] === 'pending') nextChores[k] = 'approved';
-        });
-
-        const nextGigs = { ...(prev.gigCounts || {}) };
-        Object.keys(nextGigs).forEach(k => {
-          const entry = nextGigs[k];
-          if (entry && entry.pending > 0) {
-            nextGigs[k] = { approved: (entry.approved || 0) + entry.pending, pending: 0 };
-          }
-        });
-
-        const nextCustom = (prev.customGigs || []).map(cg => ({
-          ...cg,
-          status: 'approved' as const,
-        }));
-
-        const nextLessons = { ...(prev.lessonStatus || {}) };
-        Object.keys(nextLessons).forEach(k => {
-          if (nextLessons[k]?.status === 'pending') {
-            nextLessons[k] = { status: 'approved', updatedAt: new Date().toISOString() };
-          }
-        });
-
-        return {
-          progress: {
-            ...prev,
-            choreStatus: nextChores,
-            gigCounts: nextGigs,
-            customGigs: nextCustom,
-            lessonStatus: nextLessons,
-          },
-        };
-      });
-    });
-  };
+  /* Commented out Papa approval handlers for now:
+  const handleApproveSingleItem = (item: PendingApprovalItem) => { ... };
+  const handleRejectSingleItem = (item: PendingApprovalItem) => { ... };
+  const handleApproveAll = () => { ... };
+  */
 
   const handlePayOutVisit = () => {
     requirePapa('Confirm visit payout', () => {
@@ -795,26 +650,10 @@ export const App: React.FC = () => {
 
   return (
     <>
+      {/* Commented out Papa phone approval view for now:
       {phoneApprovalMode ? (
-        <PapaPhoneApprovalView
-          config={state.config}
-          stays={state.stays}
-          currentStay={currentStay}
-          stats={stats}
-          pendingItems={pendingItems}
-          papaUnlocked={papaUnlocked}
-          syncStatus={syncStatus}
-          onSelectStay={setSelectedStayId}
-          onApproveItem={handleApproveSingleItem}
-          onRejectItem={handleRejectSingleItem}
-          onApproveAll={handleApproveAll}
-          onPayOutVisit={handlePayOutVisit}
-          onTogglePapaLock={handleTogglePapaLock}
-          onOpenSettings={handleOpenSettings}
-          onSyncNow={() => handleSyncNow(true)}
-          onExitPhoneView={() => setPhoneApprovalMode(false)}
-        />
-      ) : (
+        <PapaPhoneApprovalView ... />
+      ) : ( */}
         <div className="min-h-screen bg-gradient-to-b from-indigo-100 via-sky-50 to-amber-50/60 pb-14">
           <div className="max-w-[1440px] mx-auto px-3 sm:px-6 pt-4 sm:pt-6 space-y-6">
             <QuestHeader
@@ -838,7 +677,7 @@ export const App: React.FC = () => {
               onToggleMute={handleToggleMute}
               onTogglePapaLock={handleTogglePapaLock}
               onOpenSettings={handleOpenSettings}
-              onOpenPhoneApproval={() => setPhoneApprovalMode(true)}
+              // onOpenPhoneApproval={() => setPhoneApprovalMode(true)}
               onSyncNow={() => handleSyncNow(true)}
               onPayOutVisit={handlePayOutVisit}
             />
@@ -911,7 +750,7 @@ export const App: React.FC = () => {
             )}
           </div>
         </div>
-      )}
+      {/* )} */}
 
       {activeFinale && (
         <DailyFinaleModal

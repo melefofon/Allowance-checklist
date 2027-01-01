@@ -1,4 +1,7 @@
-import { AppState, ChoreItem, GigCategoryDef, PapaStay, StayProgress } from '../types';
+import { AppState, ChoreItem, GigCategoryDef, GigItem, PapaStay, StayProgress } from '../types';
+
+// Papa approval workflow is commented out for now — all items count immediately with no pending status.
+export const PAPA_APPROVAL_ENABLED = false;
 
 export const EMPTY_STAY_PROGRESS: StayProgress = {
   choreStatus: {},
@@ -214,7 +217,7 @@ export function computeStayStats(stay: PapaStay, state: AppState): StayStats {
         dayReq++;
         requiredChoresTotal++;
         const st = progress.choreStatus?.[`${chore.id}__${date}`];
-        if (st === 'approved') {
+        if (st === 'approved' || (!PAPA_APPROVAL_ENABLED && st === 'pending')) {
           dayApp++;
           approvedChoresCount++;
         } else if (st === 'pending') {
@@ -242,15 +245,17 @@ export function computeStayStats(stay: PapaStay, state: AppState): StayStats {
   for (const gig of state.gigs) {
     const entry = progress.gigCounts?.[gig.id];
     if (!entry) continue;
-    const app = entry.approved || 0;
-    const pend = entry.pending || 0;
+    const rawApp = entry.approved || 0;
+    const rawPend = entry.pending || 0;
+    const app = PAPA_APPROVAL_ENABLED ? rawApp : rawApp + rawPend;
+    const pend = PAPA_APPROVAL_ENABLED ? rawPend : 0;
     gigsApprovedCount += app;
     gigsPendingCount += pend;
     approvedDollars += app * (gig.value || 0);
     pendingDollars += pend * (gig.value || 0);
   }
   for (const custom of progress.customGigs ?? []) {
-    if (custom.status === 'approved') {
+    if (custom.status === 'approved' || !PAPA_APPROVAL_ENABLED) {
       gigsApprovedCount += 1;
       approvedDollars += custom.value || 0;
     } else {
@@ -263,7 +268,7 @@ export function computeStayStats(stay: PapaStay, state: AppState): StayStats {
   let lessonsPendingTotal = 0;
   for (const lesson of state.lessons) {
     const st = progress.lessonStatus?.[lesson.id]?.status;
-    if (st === 'approved') lessonsApprovedTotal++;
+    if (st === 'approved' || (!PAPA_APPROVAL_ENABLED && st === 'pending')) lessonsApprovedTotal++;
     else if (st === 'pending') lessonsPendingTotal++;
   }
 

@@ -1,10 +1,10 @@
-const CACHE_NAME = 'leons-allowance-quest-v1';
+const CACHE_NAME = 'leons-allowance-quest-v2';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache =>
-      cache.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './leon-avatar.jpg', './moustachio-avatar.jpg']).catch(() => {})
+      cache.addAll(['./', './index.html', './manifest.webmanifest', './favicon.png', './icon-192.png', './icon-512.png', './leon-avatar.png', './moustachio-avatar.jpg']).catch(() => {})
     )
   );
 });

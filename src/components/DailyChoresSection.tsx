@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Clock, Lock, Play, ShieldCheck } from 'lucide-react';
+import { Check, Lock, Play, ShieldCheck } from 'lucide-react';
 import { ChoreItem, PapaStay, StayProgress } from '../types';
 import { formatDayHeader, isChoreRequiredOnDate, StayStats } from '../utils/schedule';
 
@@ -36,7 +36,7 @@ export const DailyChoresSection: React.FC<DailyChoresSectionProps> = ({
   progress,
   stats,
   today,
-  papaUnlocked,
+  // papaUnlocked, // Commented out Papa approval process for now
   onTapChore,
   onReplayFinale,
 }) => {
@@ -130,9 +130,7 @@ export const DailyChoresSection: React.FC<DailyChoresSectionProps> = ({
                 {isFuture ? (
                   <Lock className={`w-3.5 h-3.5 ${isSelected ? 'text-slate-300' : 'text-slate-400'}`} />
                 ) : dayInfo?.allApproved ? (
-                  <span title="Confirmed by Papa">✅</span>
-                ) : dayInfo?.allSelected ? (
-                  <span title="Waiting for Papa">⏳</span>
+                  <span title="Done!">✅</span>
                 ) : null}
               </div>
               <div
@@ -176,8 +174,9 @@ export const DailyChoresSection: React.FC<DailyChoresSectionProps> = ({
         {todaysChores.map(chore => {
           const key = `${chore.id}__${selectedDay}`;
           const status = progress.choreStatus?.[key];
-          const isPending = status === 'pending';
-          const isApproved = status === 'approved';
+          // Papa approval commented out for now — any checked chore is immediately done
+          const isApproved = status === 'approved' || status === 'pending';
+          const isPending = false;
           const isLockedFuture = isFutureDay;
 
           return (
@@ -241,15 +240,17 @@ export const DailyChoresSection: React.FC<DailyChoresSectionProps> = ({
                   )}
                   {!isLockedFuture && isApproved && (
                     <div className="inline-flex items-center gap-1 text-xs font-black text-emerald-700 mt-0.5">
-                      <Check className="w-3.5 h-3.5 stroke-[3]" /> Confirmed by Papa!
+                      <Check className="w-3.5 h-3.5 stroke-[3]" /> Done!
                     </div>
                   )}
+                  {/* Commented out pending/waiting for Papa status for now:
                   {!isLockedFuture && isPending && (
                     <div className="inline-flex items-center gap-1 text-xs font-black text-amber-700 mt-0.5">
                       <Clock className="w-3.5 h-3.5" />
                       {papaUnlocked ? 'Tap to confirm now!' : 'Done! Waiting for Papa'}
                     </div>
                   )}
+                  */}
                 </div>
               </div>
 

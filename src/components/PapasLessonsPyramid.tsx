@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Clock, ShieldCheck } from 'lucide-react';
+import { Check, ShieldCheck } from 'lucide-react';
 import { ApprovalStatus, PapaLesson, StayProgress } from '../types';
 
 interface PapasLessonsPyramidProps {
@@ -173,8 +173,8 @@ const LessonRowButton: React.FC<{
   fontClass: string;
   onTap: () => void;
 }> = ({ lesson, status, fontClass, onTap }) => {
-  const isApproved = status === 'approved';
-  const isPending = status === 'pending';
+  // Papa approval commented out for now — any checked lesson is immediately done
+  const isApproved = status === 'approved' || status === 'pending';
 
   return (
     <button
@@ -183,8 +183,6 @@ const LessonRowButton: React.FC<{
       className={`btn-3d w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border-2 transition text-left ${
         isApproved
           ? 'bg-emerald-100/90 border-emerald-500 text-emerald-950 shadow-sm'
-          : isPending
-          ? 'bg-amber-100/90 border-amber-400 text-amber-950 shadow-sm'
           : 'bg-white/80 hover:bg-white border-transparent hover:border-slate-300 text-slate-900'
       }`}
     >
@@ -195,15 +193,11 @@ const LessonRowButton: React.FC<{
           className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition ${
             isApproved
               ? 'bg-emerald-500 border-emerald-700 text-white'
-              : isPending
-              ? 'bg-amber-400 border-amber-600 text-slate-950'
               : 'bg-slate-100 border-slate-300 text-transparent'
           }`}
         >
           {isApproved ? (
             <Check className="w-4 h-4 stroke-[3.5]" />
-          ) : isPending ? (
-            <Clock className="w-4 h-4 stroke-[2.8]" />
           ) : (
             <Check className="w-4 h-4" />
           )}
@@ -218,7 +212,7 @@ export const PapasLessonsPyramid: React.FC<PapasLessonsPyramidProps> = ({
   progress,
   lessonsMin,
   lessonsApprovedTotal,
-  lessonsPendingTotal,
+  // lessonsPendingTotal, // Commented out Papa approval process for now
   onTapLesson,
 }) => {
   const active = lessons.filter(l => l.active).sort((a, b) => a.sortOrder - b.sortOrder);
@@ -234,11 +228,7 @@ export const PapasLessonsPyramid: React.FC<PapasLessonsPyramidProps> = ({
           <ShieldCheck className="w-3.5 h-3.5" /> Must-Do ({lessonsMin} for Visit)
         </span>
         <div className="flex items-center gap-2">
-          {lessonsPendingTotal > 0 && (
-            <span className="text-xs font-black px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
-              ⏳ +{lessonsPendingTotal} waiting
-            </span>
-          )}
+          {/* Commented out waiting for Papa badge for now */}
           <span
             className={`text-xs sm:text-sm font-black px-3 py-1 rounded-full border ${
               lessonsApprovedTotal >= lessonsMin
@@ -246,7 +236,7 @@ export const PapasLessonsPyramid: React.FC<PapasLessonsPyramidProps> = ({
                 : 'bg-slate-100 text-slate-800 border-slate-300'
             }`}
           >
-            {lessonsApprovedTotal} / {lessonsMin} Confirmed
+            {lessonsApprovedTotal} / {lessonsMin} Done
           </span>
         </div>
       </div>

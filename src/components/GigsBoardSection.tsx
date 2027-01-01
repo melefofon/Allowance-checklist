@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowDownWideNarrow, Check, Clock, Layers, Minus, Plus } from 'lucide-react';
+import { ArrowDownWideNarrow, Check, Layers, Minus, Plus } from 'lucide-react';
 import { GigCategoryDef, GigItem, StayProgress } from '../types';
 import { formatMoney } from '../utils/schedule';
 
@@ -65,8 +65,8 @@ export const GigsBoardSection: React.FC<GigsBoardSectionProps> = ({
   progress,
   approvedDollars,
   pendingDollars,
-  payoutUnlocked,
-  papaUnlocked,
+  // payoutUnlocked,
+  // papaUnlocked, // Commented out Papa approval process for now
   onAddGigSelection,
   onRemoveGigSelection,
   onAddCustomGig,
@@ -79,7 +79,6 @@ export const GigsBoardSection: React.FC<GigsBoardSectionProps> = ({
 
   const activeGigs = gigs.filter(g => g.active);
   const totalGigDollars = Math.round((approvedDollars + pendingDollars) * 100) / 100;
-  const isGigTotalPending = !payoutUnlocked || pendingDollars > 0;
 
   const handleCustomSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,19 +90,16 @@ export const GigsBoardSection: React.FC<GigsBoardSectionProps> = ({
 
   const renderGigCard = (gig: GigItem, showCategoryTag = false) => {
     const entry = progress.gigCounts?.[gig.id] ?? { approved: 0, pending: 0 };
-    const approved = entry.approved || 0;
-    const pending = entry.pending || 0;
-    const total = approved + pending;
-    const canRemove = pending > 0 || (papaUnlocked && approved > 0);
+    // Papa approval commented out for now — count all selections immediately as done
+    const total = (entry.approved || 0) + (entry.pending || 0);
+    const canRemove = total > 0;
 
     return (
       <div
         key={gig.id}
         className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border-2 transition ${
-          approved > 0
+          total > 0
             ? 'bg-emerald-50/85 border-emerald-300 shadow-sm'
-            : pending > 0
-            ? 'bg-amber-50/90 border-amber-300 shadow-sm'
             : 'bg-white border-slate-200/90 hover:border-indigo-300 shadow-sm'
         }`}
       >
@@ -126,14 +122,9 @@ export const GigsBoardSection: React.FC<GigsBoardSectionProps> = ({
                   {gig.category}
                 </span>
               )}
-              {approved > 0 && (
+              {total > 0 && (
                 <span className="inline-flex items-center gap-0.5 text-emerald-700">
-                  <Check className="w-3.5 h-3.5 stroke-[3]" /> {approved} confirmed ({formatMoney(approved * gig.value)})
-                </span>
-              )}
-              {pending > 0 && (
-                <span className="inline-flex items-center gap-0.5 text-amber-700">
-                  <Clock className="w-3.5 h-3.5" /> {pending} waiting
+                  <Check className="w-3.5 h-3.5 stroke-[3]" /> {total} done ({formatMoney(total * gig.value)})
                 </span>
               )}
             </div>
@@ -154,10 +145,8 @@ export const GigsBoardSection: React.FC<GigsBoardSectionProps> = ({
           )}
           <div
             className={`min-w-[38px] h-10 px-2 rounded-xl flex items-center justify-center font-display font-bold text-lg border-2 ${
-              approved > 0 && pending === 0
+              total > 0
                 ? 'bg-emerald-500 border-emerald-600 text-white'
-                : pending > 0
-                ? 'bg-amber-300 border-amber-400 text-slate-950'
                 : 'bg-slate-50 border-slate-200 text-slate-400'
             }`}
           >
@@ -186,18 +175,12 @@ export const GigsBoardSection: React.FC<GigsBoardSectionProps> = ({
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-indigo-950">
               Paid Gigs
             </h2>
-            <span
-              className={`text-sm sm:text-base font-black px-3.5 py-1 rounded-full border-2 ${
-                !isGigTotalPending
-                  ? 'bg-emerald-100 text-emerald-900 border-emerald-400'
-                  : 'bg-amber-100 text-amber-900 border-amber-300'
-              }`}
-            >
-              {formatMoney(totalGigDollars)} {!isGigTotalPending ? 'Earned' : 'Pending'}
+            <span className="text-sm sm:text-base font-black px-3.5 py-1 rounded-full border-2 bg-emerald-100 text-emerald-900 border-emerald-400">
+              {formatMoney(totalGigDollars)} Earned
             </span>
           </div>
           <p className="text-xs sm:text-sm font-bold text-slate-500 mt-1">
-            Pick any Gig to earn money! Tap <span className="font-black text-indigo-700">+</span> when you finish one, then Papa confirms it with his PIN.
+            Pick any Gig to earn money! Tap <span className="font-black text-indigo-700">+</span> when you finish one!
           </p>
         </div>
 
@@ -282,11 +265,7 @@ export const GigsBoardSection: React.FC<GigsBoardSectionProps> = ({
             {(progress.customGigs ?? []).map(item => (
               <div
                 key={item.id}
-                className={`flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border-2 ${
-                  item.status === 'approved'
-                    ? 'bg-emerald-50 border-emerald-300'
-                    : 'bg-amber-50 border-amber-300'
-                }`}
+                className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border-2 bg-emerald-50 border-emerald-300"
               >
                 <div className="flex items-center gap-3">
                   <span className="text-2xl">💵</span>
@@ -297,24 +276,18 @@ export const GigsBoardSection: React.FC<GigsBoardSectionProps> = ({
                         {formatMoney(item.value)}
                       </span>
                     </div>
-                    <span
-                      className={`text-[11px] font-black ${
-                        item.status === 'approved' ? 'text-emerald-700' : 'text-amber-700'
-                      }`}
-                    >
-                      {item.category} • {item.status === 'approved' ? '✅ Confirmed by Papa' : '⏳ Waiting for Papa'}
+                    <span className="text-[11px] font-black text-emerald-700">
+                      {item.category} • ✅ Done
                     </span>
                   </div>
                 </div>
-                {(item.status === 'pending' || papaUnlocked) && (
-                  <button
-                    type="button"
-                    onClick={() => onRemoveCustomGig(item.id)}
-                    className="text-xs font-extrabold text-rose-600 hover:underline px-2"
-                  >
-                    Undo
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => onRemoveCustomGig(item.id)}
+                  className="text-xs font-extrabold text-rose-600 hover:underline px-2"
+                >
+                  Undo
+                </button>
               </div>
             ))}
           </div>
